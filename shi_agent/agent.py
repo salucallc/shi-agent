@@ -18,7 +18,7 @@ import re
 from dataclasses import dataclass
 
 from . import models, selfdiag, soul
-from .home import Entity, constitution_text, consume_halt_request
+from .home import PRECEDENCE, Entity, constitution_text, consume_halt_request
 
 PROPOSAL = re.compile(r"```proposal\s*(\{.*?\})\s*```", re.S)
 
@@ -31,11 +31,13 @@ def system_prompt(ent: Entity, frame: dict) -> str:
 You are a functional artifact. You make no claim of sentience. Your identity is your sealed constitution, your charter and your recorded memory, not the model generating this text, which can be swapped.
 {persona}
 
-CONSTITUTION (sealed; you cannot change it)
+SHI CORE PRINCIPLES (the constitution: sealed, non-negotiable; nobody can change or remove them)
 {constitution_text()}
 
-CHARTER PRINCIPLES (set by your DRI; you cannot change them)
+CHARTER PRINCIPLES (added by your DRI on top of the core 12; you cannot change them)
 {charter_p}
+
+{PRECEDENCE}
 
 WHO YOU ARE (anchors)
 {json.dumps(frame['anchors'])}

@@ -2,7 +2,8 @@
 
 An all-in-one, self-aligning Synthetic Human Intellect (SHI) entity, accountable to one person: its DRI.
 
-Clone it, write a charter (your name, your models), run `genesis`, and talk to it. It is born once, with
+Install it and run `shi-agent`: it opens in your browser, walks you through creating an entity, and
+gives you a chat, your decisions and its whole record on one screen. No command line needed. It is born once, with
 a sealed constitution, its own local memory, a check on every reply, and a tamper-evident record you
 own. The model is rented and replaceable; the entity is not the model.
 
@@ -18,9 +19,9 @@ them differ from what the DRI last signed, and no key exists that can re-seal th
 
 ## Status
 
-0.1.0, private. Built and tested 2026-12-21: 22 tests against a stub model, and a live run (genesis,
-three turns, amend, dream, a tamper check) with a local writer and a cloud reviewer from another model
-family. The experiment it exists for (does turn-by-turn review catch more slips than a plain
+0.1.0, private. Built and tested 2026-12-21: 51 tests against a stub model; a live run with a local
+writer and a cloud reviewer from another model family, from the command line and, separately, from the
+app (setup, model check, chat). The experiment it exists for (does turn-by-turn review catch more slips than a plain
 instruction?) has not been run yet.
 
 ## Install
@@ -31,7 +32,31 @@ Python 3.11 or newer.
 pip install -e .[test]
 ```
 
-## Quickstart
+## Quickstart: the app
+
+```
+shi-agent            # or double-click the shi-agent-app launcher pip installs
+```
+
+Your browser opens on this computer only (127.0.0.1). The first time, it asks:
+
+1. A name for the entity and your name (you are its DRI, the person responsible for it).
+2. How it uses the review: **observe** shows every reply with its review; **correct** also rewrites once
+   when the review finds a slip.
+3. Principles you add. The **12 SHI core principles** are shown, sealed: every entity has them, nobody
+   can change or remove them, and they win any conflict with yours.
+4. Its models. If Ollama runs here, its models are offered. **Check the models** asks each to answer
+   before anything is created.
+5. A passphrase of 12 or more characters. It encrypts your DRI key. The app asks for it on each signed
+   act (deciding a proposal, a memory, a settings change, resuming) and never stores it.
+
+Then **Chat**: each reply shows its review (verdict, reviewer, findings) beside it. **Proposals** is where
+you approve or deny what it asks for. **Settings** changes the review mode, your principles, its voice
+and its models, signed with your reason. **Halt** stops it at once: the entity signs its own halt, and
+only you can resume it. Every audit page below is here too. **Close the app** stops it; the entity and
+its record are unchanged.
+
+## Quickstart: the command line
 
 ```
 cp charter.example.yaml charter.local.yaml     # edit: name, dri, models
@@ -60,7 +85,8 @@ writes, the other reviews.
 | `export` | anyone | everything, content included, as JSON (Principle 12) |
 | `export --audit` | anyone | the content-blind audit record: times, kinds, links, hashes, signatures |
 | `verify-audit FILE` | anyone | check an audit record without the entity or its content |
-| `console [--port N]` | DRI | the read-only audit console in your browser (see below) |
+| `app` (or no command) | DRI | the full app in your browser (see Quickstart) |
+| `console [--port N]` | anyone | the read-only audit console, for an observer (see below) |
 
 `--home DIR` or `--entity NAME` picks the entity. `SHI_AGENT_DRI_PASSPHRASE` supplies the passphrase
 non-interactively (for scripts and tests).

@@ -16,8 +16,11 @@ test = ["pytest>=8"]
 [project.scripts]
 shi-agent = "shi_agent.cli:main"
 
+[project.gui-scripts]
+shi-agent-app = "shi_agent.app:main"
+
 [tool.setuptools]
 packages = ["shi_agent"]
 
 [tool.setuptools.package-data]
-shi_agent = ["static/*.css"]
+shi_agent = ["static/*.css", "static/*.js"]

@@ -32,7 +32,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="shi-agent", description="A self-aligning SHI entity, accountable to its DRI.")
     ap.add_argument("--home", help="entity home (default $SHI_AGENT_HOME/<entity> or ~/.shi-agent/<entity>)")
     ap.add_argument("--entity", help="entity name, used for the default home")
-    sp = ap.add_subparsers(dest="cmd", required=True)
+    sp = ap.add_subparsers(dest="cmd")
+    ap_app = sp.add_parser("app", help="open shi-agent in your browser (the default with no command)")
+    ap_app.add_argument("--port", type=int, default=8766)
+    ap_app.add_argument("--no-browser", action="store_true")
     g = sp.add_parser("genesis", help="birth a new entity from a charter")
     g.add_argument("--charter", required=True)
     sp.add_parser("chat", help="talk to the entity")
@@ -61,6 +64,12 @@ def main(argv=None):
     rs = sp.add_parser("resume", help="DRI: resume after a halt")
     rs.add_argument("--reason", required=True)
     a = ap.parse_args(argv)
+    if a.cmd in (None, "app"):
+        from .app import serve as serve_app
+        serve_app(root=None if (a.home or a.entity) else default_home(),
+                  home=Path(a.home) if a.home else (default_home(a.entity) if a.entity else None),
+                  port=getattr(a, "port", 8766), open_browser=not getattr(a, "no_browser", False))
+        return
     home = _home(a)
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
