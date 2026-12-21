@@ -54,7 +54,7 @@ Copyright Notice
 
 
 Ruvalcaba                  Expires 30 May 2027                  [Page 1]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -110,7 +110,7 @@ Table of Contents
 
 
 Ruvalcaba                  Expires 30 May 2027                  [Page 2]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -166,7 +166,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                  [Page 3]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -222,7 +222,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                  [Page 4]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -278,7 +278,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                  [Page 5]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -334,7 +334,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                  [Page 6]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -390,7 +390,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                  [Page 7]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -446,7 +446,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                  [Page 8]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -502,7 +502,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                  [Page 9]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -558,7 +558,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 10]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -614,7 +614,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 11]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -670,7 +670,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 12]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -726,7 +726,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 13]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -782,7 +782,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 14]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -838,7 +838,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 15]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -894,7 +894,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 16]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -950,7 +950,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 17]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -1006,7 +1006,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 18]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -1062,7 +1062,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 19]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -1118,7 +1118,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 20]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -1174,7 +1174,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 21]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -1230,7 +1230,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 22]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -1286,7 +1286,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 23]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -1342,7 +1342,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 24]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -1398,7 +1398,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 25]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -1454,7 +1454,7 @@ Internet-Draft                    HCTP                     November 2026
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 26]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -1510,7 +1510,7 @@ Appendix A.  Test Vectors
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 27]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -1566,7 +1566,7 @@ A.2.  Three ASCII Blocks
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 28]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -1622,7 +1622,7 @@ A.4.  SYNC and ACK
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 29]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -1678,7 +1678,7 @@ Canonical encoding
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 30]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -1734,7 +1734,7 @@ Packet validation and the receiver procedure
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 31]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -1790,7 +1790,7 @@ Limits
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 32]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -1846,7 +1846,7 @@ Removed
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 33]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
@@ -1902,7 +1902,7 @@ Design choices made in this revision
 
 
 Ruvalcaba                  Expires 30 May 2027                 [Page 34]
-
+
 Internet-Draft                    HCTP                     November 2026
 
 
