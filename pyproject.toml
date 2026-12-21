@@ -20,7 +20,7 @@ shi-agent = "shi_agent.cli:main"
 shi-agent-app = "shi_agent.app:main"
 
 [tool.setuptools]
-packages = ["shi_agent"]
+packages = ["shi_agent", "shi_agent.nhe"]
 
 [tool.setuptools.package-data]
 shi_agent = ["static/*.css", "static/*.js"]
