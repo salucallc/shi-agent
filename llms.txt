@@ -1,0 +1,16 @@
+# shi-agent
+
+> An all-in-one, self-aligning Synthetic Human Intellect entity accountable to one person (its DRI): genesis, a sealed constitution, a local signed hash chain for memory and audit, a selfdiag review of every reply, and DRI-signed changes. Models are any OpenAI-compatible endpoints. Private, proprietary (Saluca LLC).
+
+## Docs
+
+- [README](README.md): what it is, commands, what happens in a turn, limits
+- [CLAIMS](CLAIMS.md): each capability mapped to code and test
+- [Example charter](charter.example.yaml): name, DRI, principles, models
+
+## Code
+
+- [shi_agent/agent.py](shi_agent/agent.py): one turn
+- [shi_agent/selfdiag.py](shi_agent/selfdiag.py): the review
+- [shi_agent/home.py](shi_agent/home.py): the boot gate
+- [shi_agent/chain.py](shi_agent/chain.py): the signed hash chain

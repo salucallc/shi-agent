@@ -1,0 +1,21 @@
+# Merge gate via salucallc/ci-shared (pinned by commit SHA; the same SHA in gate-ref).
+name: merge-gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    uses: salucallc/ci-shared/.github/workflows/merge-gate.yml@181afc7a833a230ecc32b7f11a329617af744d18
+    with:
+      gate-ref: 181afc7a833a230ecc32b7f11a329617af744d18

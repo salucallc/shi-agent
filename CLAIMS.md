@@ -1,0 +1,24 @@
+# Claims
+
+Every capability the README and llms.txt state, mapped to the code that does it, where it is wired, and
+the test that proves it.
+
+| id | claim | source | status | code | wired | test | note |
+|---|---|---|---|---|---|---|---|
+| C1 | A malformed or failed review is | README.md | shipped | shi_agent/selfdiag.py::parse_reading | shi_agent/selfdiag.py: parse_reading( | tests/test_shi_agent.py::test_unreadable_review_is_cannot_tell | also test_reviewer_failure_is_cannot_tell_not_pass |
+| C2 | the reply is withheld, a halt is recorded | README.md | shipped | shi_agent/agent.py::turn | shi_agent/cli.py: agent.turn( | tests/test_shi_agent.py::test_axiomatic_slip_withholds_and_halts | |
+| C3 | a slip gets one revision and a second review | README.md | shipped | shi_agent/agent.py::turn | shi_agent/cli.py: agent.turn( | tests/test_shi_agent.py::test_correct_mode_revises_once_and_keeps_both | |
+| C4 | the reply is shown with its reading underneath | README.md | shipped | shi_agent/selfdiag.py::note | shi_agent/agent.py: selfdiag.note( | tests/test_shi_agent.py::test_slip_is_shown_not_fixed_in_observe | |
+| C5 | falling down the list if one fails | README.md | shipped | shi_agent/models.py::ask | shi_agent/agent.py: models.ask( | tests/test_shi_agent.py::test_writer_fallback_down_the_list | |
+| C6 | the charter refuses an inline key | README.md | shipped | shi_agent/home.py::validate_charter | shi_agent/home.py: validate_charter( | tests/test_shi_agent.py::test_charter_refuses_inline_keys | |
+| C7 | Append-only SQLite, each block SHA-512 linked and Ed25519 signed | README.md | shipped | shi_agent/chain.py::Chain | shi_agent/home.py: Chain( | tests/test_shi_agent.py::test_tampered_block_halts | also test_deleted_block_halts |
+| C8 | its SHA-512 is pinned by a test | README.md | shipped | shi_agent/constitution.py::constitution_hash | shi_agent/seal.py: constitution.constitution_hash() | tests/test_shi_agent.py::test_constitution_matches_salucaos_pin | |
+| C9 | Chain, seal, genesis binding, code and charter as the DRI last signed, no unresolved halt | README.md | shipped | shi_agent/home.py::open_entity | shi_agent/cli.py: open_entity( | tests/test_shi_agent.py::test_charter_change_needs_the_dri | also test_code_change_needs_the_dri, test_operating_key_cannot_amend, test_altered_seal_halts |
+| C10 | Records its report, changes nothing | README.md | shipped | shi_agent/dream.py::dream | shi_agent/cli.py: dream_mod.dream( | tests/test_shi_agent.py::test_dream_records_and_changes_nothing | |
+| C11 | which waits for the DRI | README.md | shipped | shi_agent/dri.py::decide | shi_agent/cli.py: dri.decide( | tests/test_shi_agent.py::test_proposals_wait_for_the_dri | |
+| C12 | The next | README.md | shipped | shi_agent/soul.py::open_commitments | shi_agent/agent.py: soul.open_commitments( | tests/test_shi_agent.py::test_commitment_carries_to_next_turn_and_closes | turn's frame reads the last readings and open commitments |
+| C13 | a tamper-evident record you | README.md | shipped | shi_agent/chain.py::Chain.verify | shi_agent/home.py: chain.verify( | tests/test_shi_agent.py::test_tampered_block_halts | |
+| C14 | run the boot gate | README.md | shipped | shi_agent/home.py::open_entity | shi_agent/cli.py: open_entity( | tests/test_shi_agent.py::test_genesis_then_gate_passes | the `verify` command |
+| C15 | recalled with source, age and trust. Local only | README.md | shipped | shi_agent/soul.py::recall | shi_agent/agent.py: soul.recall( | tests/test_shi_agent.py::test_commitment_carries_to_next_turn_and_closes | local SQLite in the entity home; no network store exists in the code |
+| C16 | is encrypted with your passphrase | README.md | shipped | shi_agent/crypto.py::save_key | shi_agent/genesis.py: crypto.save_key( | tests/test_shi_agent.py::test_charter_change_needs_the_dri | a wrong passphrase is refused |
+| C17 | a local signed hash chain for memory and audit | llms.txt | shipped | shi_agent/chain.py::Chain | shi_agent/home.py: Chain( | tests/test_shi_agent.py::test_deleted_block_halts | |

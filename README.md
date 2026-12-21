@@ -6,6 +6,8 @@ Clone it, write a charter (your name, your models), run `genesis`, and talk to i
 a sealed constitution, its own local memory, a check on every reply, and a tamper-evident record you
 own. The model is rented and replaceable; the entity is not the model.
 
+_Last updated: 2026-12-21_
+
 It does not replace soul, soul-svc, soul-mcp, nhe-relay, salucaos or the estate's model cascade. It packages
 the same ideas so they run together on one machine, with no service required.
 
@@ -14,10 +16,24 @@ principles it cannot change, and the result is shown and recorded. It never chan
 constitution, charter, model list, code or the check itself: the boot gate refuses to run if any of
 them differ from what the DRI last signed, and no key exists that can re-seal the constitution.
 
-## Quick start
+## Status
+
+0.1.0, private. Built and tested 2026-12-21: 22 tests against a stub model, and a live run (genesis,
+three turns, amend, dream, a tamper check) with a local writer and a cloud reviewer from another model
+family. The experiment it exists for (does turn-by-turn review catch more slips than a plain
+instruction?) has not been run yet.
+
+## Install
+
+Python 3.11 or newer.
 
 ```
 pip install -e .[test]
+```
+
+## Quickstart
+
+```
 cp charter.example.yaml charter.local.yaml     # edit: name, dri, models
 shi-agent genesis --charter charter.local.yaml # asks for the DRI passphrase (twice)
 shi-agent --entity <name> chat
@@ -27,6 +43,24 @@ Models are any OpenAI-compatible `/chat/completions` endpoints, tried in order (
 OpenRouter, a cloud provider). Keys are named by environment variable (`api_key_env`), never written into
 the charter; the charter refuses an inline key. Give it two models of different families if you can: one
 writes, the other reviews.
+
+## Usage
+
+| Command | Who | What |
+|---|---|---|
+| `genesis --charter F` | DRI | birth a new entity (once per home) |
+| `chat`, `say "text"` | DRI | talk to it; every reply carries its selfdiag reading |
+| `verify`, `status` | anyone | run the boot gate; show name, DRI, mode, models, open commitments |
+| `proposals` | anyone | list proposals and decisions |
+| `approve N`, `deny N` | DRI | decide a proposal (signed) |
+| `amend --code/--charter --reason R` | DRI | bind a changed charter or code (signed) |
+| `resume --reason R` | DRI | lift a halt after review (signed) |
+| `remember "text"` | DRI | add a memory you vouch for (signed) |
+| `dream` | anyone | drift check; records its report |
+| `export` | anyone | the whole chain as JSON |
+
+`--home DIR` or `--entity NAME` picks the entity. `SHI_AGENT_DRI_PASSPHRASE` supplies the passphrase
+non-interactively (for scripts and tests).
 
 ## What happens in a turn
 
@@ -93,4 +127,21 @@ To change the constitution: you cannot. Run genesis for a new entity.
 changes without the DRI, an amend signed by the entity's own key, unreadable reviews, fallback,
 observe and correct modes, the axiomatic halt, commitments carried to the next turn, proposals, dream.
 
-Copyright (c) 2026 Saluca LLC. Proprietary; see LICENSE.
+## Citation
+
+The ideas this repo implements, by concept DOI:
+- SHI: Synthetic Human Intellect, a paradigm distinct from AGI. 10.5281/zenodo.19715073 (the constitution is its section 12)
+- Selfhood Without Sentience. 10.5281/zenodo.21461916 (memory as disclosed reconstruction; self-report is not a control)
+
+The code itself is not deposited.
+
+## License
+
+Copyright (c) 2026 Saluca LLC. All rights reserved. Proprietary; see LICENSE. No licence is granted.
+
+## Links
+
+- Design note: written 2026-12-21 alongside this repo (not in the repo)
+- salucaos (the reference SHI implementation; source of the constitution module)
+- NHE Standards Program: https://nhe.saluca.com
+- The AGI position this sits under: https://agi.saluca.com
