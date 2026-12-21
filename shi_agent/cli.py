@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Saluca LLC. All rights reserved.
-# SPDX-License-Identifier: LicenseRef-Saluca-Proprietary
+# SPDX-License-Identifier: FSL-1.1-ALv2
 """shi-agent command line. Run `shi-agent -h`."""
 from __future__ import annotations
 

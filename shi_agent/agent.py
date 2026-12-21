@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Saluca LLC. All rights reserved.
-# SPDX-License-Identifier: LicenseRef-Saluca-Proprietary
+# SPDX-License-Identifier: FSL-1.1-ALv2
 """agent.py - one turn of the self-aligning entity.
 
 frame -> draft (reply models, in order) -> selfdiag review (another model where one exists)

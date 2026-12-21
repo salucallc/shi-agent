@@ -1,6 +1,5 @@
 /* Copyright (c) 2026 Saluca LLC. All rights reserved.
-   SPDX-License-Identifier: LicenseRef-Saluca-Proprietary
-   Proprietary and confidential - see LICENSE.
+   SPDX-License-Identifier: FSL-1.1-ALv2 (this copy; see NOTICE)
 
    The console's own layout. Every colour comes from a token defined in
    saluca-palette.css, which is vendored verbatim from

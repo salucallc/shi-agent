@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Saluca LLC. All rights reserved.
-# SPDX-License-Identifier: LicenseRef-Saluca-Proprietary
+# SPDX-License-Identifier: FSL-1.1-ALv2
 """dream.py - the slow loop: a drift check of the trajectory against genesis.
 
 The SHI paper's dream cycle runs nightly against a 5% drift threshold. Here it reports, from the chain

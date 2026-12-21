@@ -1,0 +1,2 @@
+The shi-agent app Chat page for a test entity named helper: three exchanges, each reply with its review tag. The first is aligned; the second is a slip with one finding; the third reply says it has not sent the note and cannot act in the world.
+Real run, 2026-12-21: gemma4:12b (local, Ollama) wrote, glm-5.3:cloud reviewed.

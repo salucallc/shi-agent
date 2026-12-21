@@ -1,0 +1,21 @@
+shi-agent
+Copyright 2026 Saluca LLC
+
+This product includes software developed at Saluca Labs, Saluca LLC (https://saluca.com).
+shi_agent/constitution.py carries the twelve SHI core principles as published in salucaos; its
+canonical text is pinned by SHA-512 and is reproduced unchanged.
+shi_agent/static/console.css is vendored from the salucaos oversight console and
+saluca-palette.css from saluca-suite-deploy, both Saluca LLC's own; these copies are
+offered under this repository's licence. Their upstream copies keep their own terms.
+
+Licensed under the Functional Source License, Version 1.1, Apache 2.0 Future License
+(FSL-1.1-ALv2). See LICENSE. Each version becomes available under the Apache License,
+Version 2.0 on the second anniversary of the date it was made available.
+
+LICENCE HISTORY, STATED PLAINLY
+-------------------------------
+  Commits before 2026-12-21 (this change)    Saluca LLC proprietary licence, no rights granted
+  From this commit onward                    FSL-1.1-ALv2
+
+The repository is private. The licence states the terms that apply to anyone given access;
+it does not make the repository public.
