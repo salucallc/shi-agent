@@ -177,6 +177,11 @@ def gate_report(home: Path, chain: Chain | None = None) -> tuple[list[Check], di
                             f"halted at block {halts[-1].seq} ({halts[-1].payload.get('reason')}); "
                             "the DRI must review and run `shi-agent resume`"))
         info["halt_requested"] = (home / HALT_REQUEST).exists()
+        from . import speak
+        nhe = speak.status(home, chain)
+        info["nhe"] = nhe
+        for name, ok, detail in nhe.checks:
+            checks.append(Check(name, ok, detail))
     finally:
         if own:
             chain.close()

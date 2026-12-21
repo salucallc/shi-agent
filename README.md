@@ -19,6 +19,7 @@ _Last updated: 2026-12-21_
 | **You stay responsible** | It cannot change its own rules, models or code. It proposes; you decide, with a passphrase only you hold. You can halt it at any moment. |
 | **Any model** | Any OpenAI-compatible endpoint: Ollama on your machine, or a cloud provider. A local model keeps every word on your computer. |
 | **For people, not only terminals** | A browser app for setup, chat, decisions and settings, and a read-only console you can hand to an auditor. |
+| **Speaks NHE and HCTP** | Born with an NHE identity, a signed capability manifest, an audit chain and content-addressed memories; its conversation is an HCTP chain. Built from the published IETF drafts. |
 
 It does not replace soul, soul-svc, soul-mcp, nhe-relay, salucaos or the estate's model cascade. It packages
 the same ideas so they run together on one machine, with no service required.
@@ -175,6 +176,7 @@ The entity has no tools. When something should be done it writes a proposal, whi
 | Boot gate | Chain, seal, genesis binding, code and charter as the DRI last signed, no unresolved halt. Any failure refuses to run | `shi_agent/home.py` |
 | selfdiag | The turn-by-turn review | `shi_agent/selfdiag.py` |
 | DRI acts | amend, approve, deny, resume, remember; each signed with the DRI's passphrase-protected key | `shi_agent/dri.py` |
+| NHE binding | The entity's NHE identity, manifest, audit, memory, authorization and HCTP continuity, built on the draft implementations in `shi_agent/nhe/` | `shi_agent/speak.py` |
 | Dream | The slow loop: the reading mix now against earlier, recurring findings, open commitments, undecided proposals. Records its report, changes nothing | `shi_agent/dream.py` |
 
 ### The entity's home
@@ -186,6 +188,30 @@ on other media and copy it back when you need to sign. `shi-agent export` writes
 
 To change the charter or the code: edit, then `shi-agent amend --charter` or `--code` with a reason.
 To change the constitution: you cannot. Run genesis for a new entity.
+
+`nhe/` holds the entity's NHE state; [docs/nhe/arch.md](docs/nhe/arch.md) lists each file.
+
+### Speaking NHE and HCTP
+
+shi-agent implements the eight IETF Internet-Drafts of the NHE suite and HCTP, from the texts in
+`specs/` (NHE documents at -00, HCTP at -01, as published on 2026-12-21).
+Every entity is enrolled at genesis:
+
+| Draft | In a running entity |
+|---|---|
+| [nhe-identity-00](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-identity/) | A hybrid Ed25519 and ML-DSA-65 identity key, and an identity record for every configuration you sign. Revoking it is termination: `shi-agent nhe revoke`, and resume does not lift it. |
+| [nhe-audit-00](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-audit/) | One linked audit entry per model call and per proposed action, carrying the digest and size of the text, never the text. |
+| [nhe-memory-00](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-memory/) | What you tell it to remember is also a content-addressed record. |
+| [nhe-bootstrap-00](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-bootstrap/) | A signed capability manifest: it can reply and it can propose, nothing else. |
+| [nhe-authz-00](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-authz/) | Every proposed action is supervised. Your approval becomes a single-use credential bound to the digest you were shown; if the proposal changed, the approval is refused. |
+| [hctp-01](https://datatracker.ietf.org/doc/draft-ruvalcaba-hctp/) | The conversation is an HCTP chain with one root you can compare at another endpoint. Every test vector in the draft's Appendix A reproduces. |
+| [nhe-mesh-00](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-mesh/) | Implemented as a library; an entity does not join a mesh by itself. |
+| [nhe-arch-00](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-arch/) | The three invariants (operator control, inspectability, bounded authority), mapped in [docs/nhe/arch.md](docs/nhe/arch.md). |
+
+The boot gate re-checks the identity chain, the manifest, the audit chain and the memory records on
+every start. The console's Standards page shows the same checks in plain words. The -00 drafts leave
+wire formats to -01, so the encodings are this implementation's choices; each is written down in
+`docs/nhe/`, with the questions it raises for the next revision of each draft.
 
 ### Seeing what it has been doing: the console
 
@@ -256,6 +282,14 @@ The read-only console on the same entity, in correct mode:
 
 ![Activity: one timeline of turns, proposals, decisions and signed changes in plain sentences](docs/img/console-activity-2026-12-21.png)
 
+The same entity after its DRI enrolled it in NHE:
+
+![The Standards page: the four NHE checks passing, the NHE identity, two identity records, the conversational tier, and a note that the audit chain starts at enrolment](docs/img/console-nhe-standards-2026-12-21.png)
+
+![What each draft does here: one row per draft, from nhe-arch-00 to hctp-01, under the conversation's HCTP root](docs/img/console-nhe-drafts-2026-12-21.png)
+
+![A proposal in the app with its parameter digest shown above Approve and Deny](docs/img/app-nhe-approval-2026-12-21.png)
+
 Each image has a `.txt` beside it describing what it shows. `tools/screenshots.py` regenerates them
 against an entity home; `tools/make_banner.py` renders the banner and the social preview.
 
@@ -273,6 +307,12 @@ against an entity home; `tools/make_banner.py` renders the banner and the social
 - Whether turn-by-turn review catches more slips than a plain "check your answer" instruction is not yet
   tested. That comparison is the first experiment this repo exists to run.
 - The console shows what the record holds. It cannot show what a model did that never reached the record.
+- The NHE encodings are this implementation's reading of drafts that leave wire formats open. Another
+  implementation may choose differently until the -01 revisions settle them.
+- An approval's credential is issued and can be checked, but nothing in shi-agent executes it: the entity
+  still has no tools.
+- The mesh and the coordinator handshake exist as libraries only. Nothing here sends anything over a network
+  except the model calls.
 - A functional artifact. No claim of sentience.
 
 ## Tests
@@ -280,6 +320,12 @@ against an entity home; `tools/make_banner.py` renders the banner and the social
 `python -m pytest -q` runs against a stub model: tamper, deletion, a forged seal, charter and code
 changes without the DRI, an amend signed by the entity's own key, unreadable reviews, fallback,
 observe and correct modes, the axiomatic halt, commitments carried to the next turn, proposals, dream.
+
+453 tests as of the NHE release, 2026-12-21. Each NHE draft's module was written from the draft text
+alone, with expected values recomputed independently in its tests, and every guarantee was checked by
+breaking it on purpose and watching a test fail. HCTP's expected values are extracted from the draft's
+Appendix A by code; they also agree with the published -00 vectors in saluca-labs/hctp. The -01 vector
+file named in Appendix A has not been published, so its rejection cases are not checked.
 
 ## Citation
 

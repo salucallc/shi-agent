@@ -60,7 +60,7 @@ def test_constitution_matches_salucaos_pin():
 def test_genesis_then_gate_passes(ent):
     e = open_entity(ent)
     assert e.chain.verify()[0]
-    assert [b.kind for b in e.chain.blocks()] == ["genesis", "anchor", "anchor"]
+    assert [b.kind for b in e.chain.blocks()] == ["genesis", "anchor", "anchor", "nhe"]
 
 
 def test_genesis_happens_once(ent, tmp_path):

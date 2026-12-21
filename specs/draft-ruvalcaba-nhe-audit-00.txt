@@ -1,0 +1,448 @@
+
+
+
+
+Individual Submission                                     C.X. Ruvalcaba
+Internet-Draft                                                Saluca LLC
+Intended status: Standards Track                          11 August 2026
+Expires: 12 February 2027
+
+
+NHE Reasoning-Audit Log: A Tamper-Evident, Content-Optional Audit Chain
+                         for Autonomous Agents
+                      draft-ruvalcaba-nhe-audit-00
+
+Abstract
+
+   This document specifies a tamper-evident audit chain for the
+   reasoning and actions of a Non-Human Entity (NHE).  Each audited
+   event --- a reasoning step obtained at the boundary to a model
+   provider, or a tool invocation obtained at the execution boundary ---
+   is recorded as an entry whose bound fields are hash-linked to its
+   predecessor, so that any alteration, omission, or reordering is
+   detectable by an independent verifier.  The chain binds metadata
+   (model, provider, subject identity, and reasoning scale) into the
+   entry hash, and supports a prove-without-exposing mode in which a
+   verifier confirms that an event occurred, with the attested metadata,
+   without the event's content being disclosed.  Content storage is
+   optional and its retention is configurable independently of the
+   chain, so content may be redacted without destroying the chain's
+   integrity.  The entry data model and canonical serialization are
+   specified here; the wire and proof-export encodings are deferred to
+   the next revision.
+
+Status of This Memo
+
+   This Internet-Draft is submitted in full conformance with the
+   provisions of BCP 78 and BCP 79.
+
+   Internet-Drafts are working documents of the Internet Engineering
+   Task Force (IETF).  Note that other groups may also distribute
+   working documents as Internet-Drafts.  The list of current Internet-
+   Drafts is at https://datatracker.ietf.org/drafts/current/.
+
+   Internet-Drafts are draft documents valid for a maximum of six months
+   and may be updated, replaced, or obsoleted by other documents at any
+   time.  It is inappropriate to use Internet-Drafts as reference
+   material or to cite them other than as "work in progress."
+
+   This Internet-Draft will expire on 12 February 2027.
+
+
+
+
+
+
+Ruvalcaba               Expires 12 February 2027                [Page 1]
+
+Internet-Draft                  NHE Audit                    August 2026
+
+
+Copyright Notice
+
+   Copyright (c) 2026 IETF Trust and the persons identified as the
+   document authors.  All rights reserved.
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents (https://trustee.ietf.org/
+   license-info) in effect on the date of publication of this document.
+   Please review these documents carefully, as they describe your rights
+   and restrictions with respect to this document.  Code Components
+   extracted from this document must include Revised BSD License text as
+   described in Section 4.e of the Trust Legal Provisions and are
+   provided without warranty as described in the Revised BSD License.
+
+Table of Contents
+
+   1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   2
+   2.  Relationship to the NHE Architecture  . . . . . . . . . . . .   3
+   3.  Terminology . . . . . . . . . . . . . . . . . . . . . . . . .   3
+   4.  Audit Chain Model . . . . . . . . . . . . . . . . . . . . . .   3
+     4.1.  Entry Structure . . . . . . . . . . . . . . . . . . . . .   4
+     4.2.  Canonical Serialization (CANON) . . . . . . . . . . . . .   4
+     4.3.  Genesis, Linkage, and Verification  . . . . . . . . . . .   5
+   5.  Content Handling and Retention  . . . . . . . . . . . . . . .   5
+   6.  Prove-Without-Exposing  . . . . . . . . . . . . . . . . . . .   6
+   7.  Cross-Layer Capture . . . . . . . . . . . . . . . . . . . . .   6
+   8.  Complexity-Divergence Signal (Optional) . . . . . . . . . . .   6
+   9.  Wire and Proof Encoding (to be specified in -01)  . . . . . .   7
+   10. Security Considerations . . . . . . . . . . . . . . . . . . .   7
+   11. IANA Considerations . . . . . . . . . . . . . . . . . . . . .   7
+   12. Normative References  . . . . . . . . . . . . . . . . . . . .   7
+   13. Informative References  . . . . . . . . . . . . . . . . . . .   8
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .   8
+
+1.  Introduction
+
+   A persistent autonomous agent takes consequential actions and reasons
+   its way to them.  After the fact, an authorized party needs a record
+   of what the agent reasoned and did, whose integrity does not depend
+   on trusting the agent that produced it.  A plain log does not provide
+   that: the producer can rewrite it.  This document specifies a tamper-
+   evident audit chain that does, and that does so without forcing
+   disclosure of the reasoning content itself.
+
+   Two properties distinguish this from a generic hash-chained log
+   (structurally, the audit chain is a close relative of transparency
+   logs such as Certificate Transparency [RFC9162]).  First, it is
+   *cross-layer*: it captures reasoning at the boundary to a model
+
+
+
+Ruvalcaba               Expires 12 February 2027                [Page 2]
+
+Internet-Draft                  NHE Audit                    August 2026
+
+
+   provider and tool invocations at the execution boundary, normalized
+   into one continuity-preserving chain.  Second, it is *content-
+   optional with proof-without-exposing*: the entry binds the
+   reasoning's identity, provenance, and scale so a verifier can confirm
+   "this subject produced reasoning of this provenance and magnitude,
+   leading to this action" without the reasoning text ever crossing to
+   the verifier.
+
+2.  Relationship to the NHE Architecture
+
+   This document specifies the Reasoning-and-Audit interface of
+   [I-D.ruvalcaba-nhe-arch] and is the concrete realization of that
+   model's *inspectability* invariant: an authorized party can obtain a
+   verifiable record whose integrity is independent of the NHE.  The
+   content-optional design is deliberate --- inspectability must not
+   require surrendering the confidentiality of an agent's reasoning, or
+   it will not be deployed.  The audit chain's genesis is anchored to
+   the subject's identity (Section 4.3) as defined by the NHE identity
+   interface [I-D.ruvalcaba-nhe-identity], tying every record to a
+   verified entity.
+
+3.  Terminology
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHOULD", "MAY", and
+   "OPTIONAL" are to be interpreted as described in BCP 14 [RFC2119]
+   [RFC8174].
+
+   Audit chain:  The append-only, hash-linked sequence of audit entries
+      for one subject.
+
+   Subject:  The NHE whose reasoning and actions are audited, identified
+      per [I-D.ruvalcaba-nhe-identity].
+
+   Reasoning entry:  An audit entry recording a reasoning step obtained
+      at the boundary to a model provider.
+
+   Action entry:  An audit entry recording a tool or command invocation
+      obtained at the execution boundary.
+
+   Proof-access scope:  Authorization to obtain proofs and metadata
+      about entries, distinct from and weaker than the content-access
+      scope.
+
+   Content-access scope:  Authorization to obtain the stored content of
+      an entry, where content is retained.
+
+4.  Audit Chain Model
+
+
+
+
+Ruvalcaba               Expires 12 February 2027                [Page 3]
+
+Internet-Draft                  NHE Audit                    August 2026
+
+
+4.1.  Entry Structure
+
+   Each entry binds, at minimum, the following fields into its entry
+   hash.  A verifier recomputes the entry hash over the identical field
+   set, so any single-field alteration breaks the chain:
+
+     entry = {
+       entry_index      : monotonic position in the chain (integer)
+       request_id       : correlator for the audited transaction
+       timestamp        : RFC 3339 UTC, nanosecond precision
+       subject_id       : identity of the audited NHE
+       provider         : model/tool provider identifier (nullable)
+       model            : model identifier (nullable)
+       content_hash     : digest of the reasoning/action content
+       token_count      : reasoning size in tokens (nullable)
+       byte_count       : reasoning size in bytes (always present)
+       tokenizer_id     : named, versioned tokenizer (nullable)
+       capture_mode     : reasoning | action
+       content_mode     : full | hash-only | none
+       prev_hash        : link to the immediate predecessor
+     }
+     entry_hash = HASH( CANON(entry) )
+
+   Binding the provenance and scale fields (provider, model,
+   token_count, byte_count) into the hash is essential: an audit that
+   hashed only an opaque content digest would let an adversary alter
+   "which model reasoned" or "how much reasoning occurred" without
+   breaking the chain. byte_count is the always-present, deterministic
+   scale attestation; token_count is present only when a provider-
+   reported count or a named tokenizer makes it reproducible.
+
+4.2.  Canonical Serialization (CANON)
+
+   CANON produces a deterministic preimage so that any verifier
+   recomputes byte-identical input.  Each field is encoded as an 8-octet
+   big-endian length prefix followed by its octet payload; integers are
+   encoded as fixed 8-octet big-endian values; timestamps are RFC 3339
+   UTC nanosecond strings.  An absent optional field is encoded with a
+   distinguished length sentinel of 0xFFFFFFFFFFFFFFFF, which is
+   distinct from a present empty value (length 0), so that a null and an
+   empty string can never collide.  Length-prefixing removes the
+   concatenation ambiguity by which ("ab","c") and ("a","bc") would
+   otherwise share a preimage.
+
+
+
+
+
+
+
+
+Ruvalcaba               Expires 12 February 2027                [Page 4]
+
+Internet-Draft                  NHE Audit                    August 2026
+
+
+4.3.  Genesis, Linkage, and Verification
+
+   The prev_hash of the genesis entry is defined as
+   HASH(CANON(subject_id)) --- the chain is anchored to the subject's
+   identity, so an audit chain cannot be transplanted between subjects.
+   For every non-genesis entry, the prev_hash MUST equal the entry hash
+   of its immediate predecessor.  Appends for a single subject MUST be
+   serialized by a single writer (a queue or a compare-and-set on the
+   chain head) so that linkage is well defined under concurrent events.
+
+     [ genesis ]           [ entry 1 ]         [ entry 2 ]
+     prev = H(subject) <-  prev = eh(0)  <-    prev = eh(1)
+     eh(0)                 eh(1)               eh(2)
+
+   To verify a range, a verifier recomputes each entry hash from CANON
+   over the entry's fields, confirms each non-genesis prev_hash equals
+   the predecessor's recomputed entry hash, and special-cases the
+   genesis (comparing prev_hash against HASH(CANON(subject_id)) when the
+   range starts at index 0, or trusting a caller-provided anchor link
+   otherwise).  Each recomputation is O(1); range verification is O(n).
+
+5.  Content Handling and Retention
+
+   The content_mode field records, per entry, whether the reasoning or
+   action content is stored in full, represented only by its
+   content_hash, or not captured at all.  Content retention is
+   configurable independently of chain retention.  Because the chain
+   binds only the content_hash and the metadata, *content may be deleted
+   or redacted without breaking the chain*: the entry continues to prove
+   that an event with the attested provenance, scale, and identity
+   occurred at its position, even after its content is gone.  This
+   separation is what lets an operator satisfy data-minimization or
+   erasure obligations while preserving a verifiable audit.
+
+   Where content is stored, it SHOULD be protected with an authenticated
+   encryption scheme (for example AES-256-GCM) that binds the entry hash
+   as additional authenticated data, so that ciphertext cannot be
+   transplanted between entries.  Implementations MUST preserve nonce
+   uniqueness: under a long-lived per-subject key with random 96-bit
+   nonces, the key MUST be rotated before the per-key record count
+   approaches the birthday bound ([RFC5116] and NIST SP 800-38D), or a
+   deterministic per-record nonce MUST be used.
+
+
+
+
+
+
+
+
+
+Ruvalcaba               Expires 12 February 2027                [Page 5]
+
+Internet-Draft                  NHE Audit                    August 2026
+
+
+6.  Prove-Without-Exposing
+
+   A holder of the proof-access scope, without the content-access scope,
+   can obtain a proof that a given entry exists in the chain at a given
+   index with the attested metadata (subject, provider, model, scale,
+   capture and content modes) and is correctly linked to its neighbors
+   --- without receiving the entry's content.  This is the property that
+   makes inspectability deployable: an auditor confirms "the correct
+   model was used, reasoning of the expected magnitude occurred, and it
+   led to this action" while the reasoning text itself remains
+   confidential.  The proof-access scope and the content-access scope
+   MUST be separately enforceable; granting proof access MUST NOT imply
+   content access.
+
+7.  Cross-Layer Capture
+
+   Reasoning entries are produced at the boundary between the subject
+   and a model provider, extracting the reasoning trace from the
+   provider's response according to a provider-specific procedure and
+   normalizing heterogeneous provider formats into one chain.  Action
+   entries are produced at the execution boundary, capturing a tool or
+   command invocation and its outcome.  Both kinds share the entry
+   structure and the single chain, so a verifier sees one continuity-
+   preserving record that correlates reasoning with the actions it led
+   to.  An implementation MAY additionally maintain a local, identity-
+   anchored copy of the chain so that a failure to append remotely is
+   itself detectable on later reconciliation rather than silently lost.
+
+8.  Complexity-Divergence Signal (Optional)
+
+   An implementation MAY compute, over a trailing window of a subject's
+   entries, a reasoning-complexity measure (token_count, or byte_count
+   when tokens are absent) and an action-complexity measure (a defined
+   function of an action's argument count, size, and sensitivity), and
+   flag an entry whose standardized residual between the two exceeds a
+   configurable multiple of the windowed standard deviation.  A large
+   divergence --- a consequential action preceded by little reasoning,
+   or vice versa --- is a signal worth surfacing.  This is an analysis
+   over the chain, not a property of it, and is out of scope for
+   interoperation beyond the fields the chain already binds.
+
+
+
+
+
+
+
+
+
+
+
+Ruvalcaba               Expires 12 February 2027                [Page 6]
+
+Internet-Draft                  NHE Audit                    August 2026
+
+
+9.  Wire and Proof Encoding (to be specified in -01)
+
+   The entry data model, CANON, the identity-anchored genesis, and the
+   verification procedure are fixed by this revision.  The concrete
+   encodings --- of entries on the wire, of the prove-without-exposing
+   proof object, and of the encrypted-content envelope --- are deferred
+   to the next revision, following the compact-binary approach of HCTP
+   [I-D.ruvalcaba-hctp].
+
+10.  Security Considerations
+
+   The chain provides tamper-evidence, not authorship: an unkeyed hash
+   chain proves internal linkage and that no entry was altered after the
+   fact relative to its neighbors, but a party able to rebuild the whole
+   chain can produce a consistent alternative.  Authorship and non-
+   repudiation require signing the chain head (or entries) under the
+   subject's identity key [I-D.ruvalcaba-nhe-identity] and/or periodic
+   external anchoring (for example publishing chain heads to a
+   transparency log [RFC9162]); deployments needing to prove the log was
+   not wholesale rewritten MUST do one of these.  The genesis anchor to
+   subject identity prevents cross-subject transplant and MUST be
+   verified.
+
+   Content, where stored, is the sensitive part; its confidentiality
+   rests on the AEAD layer and on strict separation of the content-
+   access and proof-access scopes (Section 6).  A verifier MUST NOT be
+   able to escalate from proof access to content access.  Redaction of
+   content MUST leave the bound content_hash and metadata intact so that
+   verification still succeeds over the remaining entries; an
+   implementation that deletes bound fields rather than only unbound
+   content breaks verifiability and is non-conformant.  Single-writer
+   serialization (Section 4.3) is security-relevant: concurrent appends
+   without it can fork the chain.  Finally, a failure to record MUST be
+   treated as a security event, not an operational nuisance --- the
+   local identity-anchored chain exists so that gaps are detectable
+   rather than deniable.
+
+11.  IANA Considerations
+
+   A future revision will request registries for "NHE Audit Capture
+   Modes" (reasoning, action), "NHE Audit Content Modes" (full, hash-
+   only, none), and the hash and AEAD suites used by the chain, each
+   under a Specification Required policy [RFC8126].  No IANA action is
+   requested by this skeleton revision.
+
+12.  Normative References
+
+
+
+
+
+Ruvalcaba               Expires 12 February 2027                [Page 7]
+
+Internet-Draft                  NHE Audit                    August 2026
+
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119, March 1997,
+              <https://www.rfc-editor.org/info/rfc2119>.
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, May 2017,
+              <https://www.rfc-editor.org/info/rfc8174>.
+
+13.  Informative References
+
+   [I-D.ruvalcaba-hctp]
+              Ruvalcaba, C.X., "The Hash-Chain Context Transfer Protocol
+              (HCTP)", Work in Progress, Internet-Draft, draft-
+              ruvalcaba-hctp-00, August 2026,
+              <https://datatracker.ietf.org/doc/html/draft-ruvalcaba-
+              hctp-00>.
+
+   [I-D.ruvalcaba-nhe-arch]
+              Ruvalcaba, C.X., "An Architecture for Non-Human Entities
+              (NHE)", Work in Progress, Internet-Draft, draft-ruvalcaba-
+              nhe-arch-00, August 2026,
+              <https://datatracker.ietf.org/doc/html/draft-ruvalcaba-
+              nhe-arch-00>.
+
+   [I-D.ruvalcaba-nhe-identity]
+              Ruvalcaba, C.X., "NHE Identity", Work in Progress,
+              Internet-Draft, draft-ruvalcaba-nhe-identity-00, August
+              2026, <https://datatracker.ietf.org/doc/html/draft-
+              ruvalcaba-nhe-identity-00>.
+
+   [RFC5116]  McGrew, D., "An Interface and Algorithms for Authenticated
+              Encryption", RFC 5116, January 2008,
+              <https://www.rfc-editor.org/info/rfc5116>.
+
+   [RFC8126]  Cotton, M., Leiba, B., and T. Narten, "Guidelines for
+              Writing an IANA Considerations Section in RFCs", BCP 26,
+              RFC 8126, June 2017,
+              <https://www.rfc-editor.org/info/rfc8126>.
+
+   [RFC9162]  Laurie, B., Messeri, E., and R. Stradling, "Certificate
+              Transparency Version 2.0", RFC 9162, December 2021,
+              <https://www.rfc-editor.org/info/rfc9162>.
+
+Author's Address
+
+   Cristian Xavier Ruvalcaba
+   Saluca LLC
+   Email: cristian@saluca.com
+
+
+
+Ruvalcaba               Expires 12 February 2027                [Page 8]

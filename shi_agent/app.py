@@ -344,6 +344,16 @@ def fix_forms(v: View, csrf: str) -> str:
                                       + passphrase_field() + submit("Sign these settings"), csrf) + "</section>")
         elif c.name == "halt":
             out += resume_form(v, csrf)
+        elif c.name == "nhe identity" and v.info.get("nhe") is not None and not v.info["nhe"].enrolled \
+                and "not enrolled" in c.detail:
+            out += ('<section class="panel"><h3>Give it an NHE identity</h3><p>This entity was born before '
+                    'shi-agent spoke the NHE standards, so it has no NHE identity and will not run until it has '
+                    'one. Enrolling creates its identity key, a signed capability manifest, and empty audit and '
+                    'memory records, and records the step in its chain under your signature.</p>'
+                    + form("/nhe-enroll", passphrase_field() + submit("Enrol"), csrf) + "</section>")
+        elif c.name == "nhe identity" and v.info.get("nhe") is not None and v.info["nhe"].revoked:
+            out += verdict_box("fail", "Terminated", "You revoked this entity's NHE identity. It will not run "
+                               "again. Its record stays here for inspection.")
         else:
             out += verdict_box("fail", f"{c.name}", c.detail + " This cannot be fixed from the app; the record or "
                                "its seal has been altered. Keep this folder as evidence.")
@@ -452,13 +462,19 @@ def with_decisions(v: View, q, csrf, msg="", err="") -> tuple[str, str, str]:
     decided = {b.payload["proposal"] for b in v.chain.blocks(kind="decision")}
     waiting = [b for b in v.chain.blocks(kind="proposal") if b.seq not in decided]
     extra = ""
+    from . import speak
     for b in waiting:
+        dg = speak.shown_digest(v.home, b.seq, b.payload)
+        rows = [("It asks", esc(b.payload.get("action"))), ("Why", esc(b.payload.get("why"))),
+                ("From", f'<a href="/turn/{esc(b.payload.get("turn"))}">turn {esc(b.payload.get("turn"))}</a>')]
+        if dg:
+            rows.append(("Parameter digest", f'<span class="hash">{esc(dg)}</span>'))
         extra += ('<section class="panel"><h3>Proposal ' + esc(b.seq) + "</h3>"
-                  + kv([("It asks", esc(b.payload.get("action"))), ("Why", esc(b.payload.get("why"))),
-                        ("From", f'<a href="/turn/{esc(b.payload.get("turn"))}">turn {esc(b.payload.get("turn"))}</a>')])
+                  + kv(rows)
                   + '<p class="hint">Deciding records your answer. The entity has no tools: approving does not '
                     'make it act; it tells it, and the record, that you agreed.</p>'
                   + form("/decide", f'<input type="hidden" name="proposal" value="{b.seq}">'
+                         + (f'<input type="hidden" name="digest" value="{esc(dg)}">' if dg else "")
                          + field("Note (optional)", "note") + passphrase_field()
                          + '<div class="actions">' + submit("Approve", "decision", "approve")
                          + submit("Deny", "decision", "deny", primary=False) + "</div>", csrf) + "</section>")
@@ -663,7 +679,8 @@ def post_decide(h, f, pw):
         seq = int(f.get("proposal", ""))
     except ValueError:
         return h._go("/proposals", err="Which proposal?")
-    _signed(h, "/proposals", lambda: dri.decide(h.server.home, pw, seq, approve, f.get("note", "")),
+    _signed(h, "/proposals", lambda: dri.decide(h.server.home, pw, seq, approve, f.get("note", ""),
+                                                 seen_digest=f.get("digest") or None),
             f"Proposal {seq} {'approved' if approve else 'denied'} and signed.")
 
 
@@ -672,6 +689,10 @@ def post_remember(h, f, pw):
     if not text:
         return h._go("/memory", err="Write what it should remember.")
     _signed(h, "/memory", lambda: dri.remember(h.server.home, pw, text), "Remembered and signed.")
+
+
+def post_nhe_enroll(h, f, pw):
+    _signed(h, "/", lambda: dri.nhe_enroll(h.server.home, pw), "Enrolled: it now has an NHE identity.")
 
 
 def post_resume(h, f, pw):
@@ -751,6 +772,7 @@ def post_settings(h: AppHandler, f, pw):
 
 POSTS = {"/quit": post_quit, "/entities": post_entities, "/setup": post_setup, "/chat": post_chat,
          "/decide": post_decide, "/remember": post_remember, "/resume": post_resume, "/sign": post_sign,
+         "/nhe-enroll": post_nhe_enroll,
          "/dream": post_dream, "/halt": post_halt, "/settings": post_settings}
 
 

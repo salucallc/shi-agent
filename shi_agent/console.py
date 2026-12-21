@@ -47,7 +47,7 @@ CUR_PAGE = ' aria-current="page"'
 CUR = ' aria-current="true"'
 NAV = [("/", "Overview"), ("/alerts", "Alerts"), ("/activity", "Activity"), ("/turns", "Turns"), ("/governance", "Governance"), ("/memory", "Memory"),
        ("/proposals", "Proposals"), ("/chain", "Chain"), ("/export", "Export"),
-       ("/glossary", "Glossary")]
+       ("/nhe", "Standards"), ("/glossary", "Glossary")]
 
 
 def esc(v) -> str:
@@ -341,6 +341,61 @@ def page_governance(v: View, q) -> tuple[str, str]:
     return "Governance", body
 
 
+DRAFTS = [
+    ("draft-ruvalcaba-nhe-arch-00", "Architecture", "The three invariants and seven components this page reports on."),
+    ("draft-ruvalcaba-nhe-identity-00", "Identity", "A hybrid key and a signed chain of configuration records. "
+     "A record is added each time you sign a change to the code or the settings. Revocation is termination."),
+    ("draft-ruvalcaba-nhe-audit-00", "Audit", "One hash-linked entry per model call and per proposed action. "
+     "Entries carry the digest and size of the text, never the text itself."),
+    ("draft-ruvalcaba-nhe-memory-00", "Memory", "Memories you vouch for, stored as content-addressed records."),
+    ("draft-ruvalcaba-nhe-bootstrap-00", "Bootstrap", "A signed capability manifest, classified into a tier."),
+    ("draft-ruvalcaba-nhe-authz-00", "Authorization", "Every proposed action is supervised. Your approval becomes "
+     "a single-use credential bound to the digest of what you saw."),
+    ("draft-ruvalcaba-nhe-mesh-00", "Mesh", "Implemented as a library: signed envelopes, presence and tasks. "
+     "This entity does not join a mesh by itself."),
+    ("draft-ruvalcaba-hctp-01", "Continuity (HCTP)", "The conversation as a rolling hash chain that another "
+     "endpoint can receive and check block by block."),
+]
+
+
+def page_nhe(v: View, q) -> tuple[str, str]:
+    from . import speak
+    st = v.info.get("nhe")
+    body = ('<header><h2>Standards</h2><p class="lede">How this entity speaks the NHE drafts and HCTP, '
+            'checked now, by the same code that runs the boot gate.</p></header>')
+    if st is None:
+        return "Standards", body + verdict_box("fail", "Cannot tell", "The record could not be read, so nothing "
+                                               "here can be checked.")
+    if not st.enrolled:
+        body += verdict_box("fail", "No NHE identity", "This entity was born before NHE support. As its DRI, "
+                            "open the app or run `shi-agent nhe enroll` to give it one.")
+    elif st.revoked:
+        body += verdict_box("fail", "Terminated", "You revoked this entity's NHE identity. It will not run again.")
+    def result(ok):
+        return ('<span class="tag grant">passes</span>' if ok is True else '<span class="tag deny">fails</span>')
+    rows = [[esc(name), result(ok), esc(detail)] for name, ok, detail in st.checks]
+    body += "<h3>Checks</h3>" + table(["Check", "Result", "Detail"], rows)
+    if st.enrolled:
+        enrol = next(iter(v.chain.blocks(kind="nhe")), None)
+        before = [b for b in v.chain.blocks(kind="turn") if enrol and b.seq < enrol.seq]
+        audit_note = (f'<p class="note">The audit chain starts at enrolment (block {esc(enrol.seq)}). The '
+                      f'{esc(len(before))} earlier turn{"s" if len(before) != 1 else ""} are in the signed chain '
+                      'only.</p>') if before else ""
+        body += "<h3>Identity</h3>" + kv([
+            ("NHE identity", f'<span class="hash">{esc(st.identity_key_hash)}</span>'),
+            ("Identity records", esc(st.records)), ("Capability tier", esc(st.tier)),
+            ("Audit entries", esc(st.audit_entries) + audit_note), ("NHE memories", esc(st.memories)),
+            ("HCTP root", f'<span class="hash">{esc(speak.hctp_root(v.chain))}</span> over '
+                          f'{esc(len(speak.hctp_turns(v.chain)))} blocks')])
+    body += "<h3>What each draft does here</h3>" + table(["Draft", "Area", "In this entity"], [
+        [f'<span class="nowrap">{esc(d.replace("draft-ruvalcaba-", ""))}</span>', esc(a), esc(t)]
+        for d, a, t in DRAFTS])
+    body += ('<p class="note">The -00 drafts fix data models and leave wire formats to -01, so the encodings '
+             'here are this implementation\'s choices. Each is written down in docs/nhe, with the questions '
+             'they raise for the next revision.</p>')
+    return "Standards", body
+
+
 def page_memory(v: View, q) -> tuple[str, str]:
     body = ('<header><h2>Memory</h2><p class="lede">What the entity holds about itself and about you, each '
             'with its source and trust. Its conversation memory is the turns themselves.</p></header>')
@@ -550,7 +605,8 @@ class Handler(BaseHTTPRequestHandler):
             routes = {"/": page_overview, "/turns": page_turns, "/governance": page_governance,
                       "/memory": page_memory, "/proposals": page_proposals, "/chain": page_chain,
                       "/export": page_export, "/alerts": observe.page_alerts,
-                      "/activity": observe.page_activity, "/glossary": observe.page_glossary}
+                      "/activity": observe.page_activity, "/glossary": observe.page_glossary,
+                      "/nhe": page_nhe}
             active = p
             extra = self.app_page(v, p, q)
             if extra:

@@ -1,6 +1,6 @@
 # shi-agent
 
-> An all-in-one, self-aligning Synthetic Human Intellect entity accountable to one person (its DRI): genesis, a sealed constitution, a local signed hash chain for memory and audit, a selfdiag review of every reply, and DRI-signed changes. Models are any OpenAI-compatible endpoints. FSL-1.1-ALv2 (Saluca LLC); the repository is private.
+> An all-in-one, self-aligning Synthetic Human Intellect entity accountable to one person (its DRI): genesis, a sealed constitution, a local signed hash chain for memory and audit, a selfdiag review of every reply, DRI-signed changes, and the NHE protocol suite and HCTP (IETF drafts) from birth. Models are any OpenAI-compatible endpoints. FSL-1.1-ALv2 (Saluca LLC); the repository is private.
 
 ## Docs
 
@@ -19,3 +19,6 @@
 - [shi_agent/app.py](shi_agent/app.py): the full app in the browser, for people who do not use a command line
 - [shi_agent/console.py](shi_agent/console.py): the DRI's read-only audit console
 - [shi_agent/export.py](shi_agent/export.py): the content-blind audit export and the full export
+- [shi_agent/speak.py](shi_agent/speak.py): the entity's NHE identity, audit, memory, authorization and HCTP continuity
+- [shi_agent/nhe/](shi_agent/nhe/): one module per draft (identity, audit, memory, bootstrap, authz, mesh, hctp)
+- [docs/nhe/arch.md](docs/nhe/arch.md): how shi-agent meets each NHE invariant and component
