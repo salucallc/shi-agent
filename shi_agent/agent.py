@@ -18,7 +18,7 @@ import re
 from dataclasses import dataclass
 
 from . import models, selfdiag, soul
-from .home import Entity, constitution_text
+from .home import Entity, constitution_text, consume_halt_request
 
 PROPOSAL = re.compile(r"```proposal\s*(\{.*?\})\s*```", re.S)
 
@@ -84,6 +84,7 @@ class TurnResult:
 
 
 def turn(ent: Entity, asked: str) -> TurnResult:
+    consume_halt_request(ent)  # a console halt takes effect before the next turn, even mid-chat
     c = ent.charter
     mode = c.get("mode", "observe")
     frame = build_frame(ent, asked)

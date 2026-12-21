@@ -14,3 +14,5 @@
 - [shi_agent/selfdiag.py](shi_agent/selfdiag.py): the review
 - [shi_agent/home.py](shi_agent/home.py): the boot gate
 - [shi_agent/chain.py](shi_agent/chain.py): the signed hash chain
+- [shi_agent/console.py](shi_agent/console.py): the DRI's read-only audit console
+- [shi_agent/export.py](shi_agent/export.py): the content-blind audit export and the full export

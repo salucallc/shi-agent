@@ -1,0 +1,14 @@
+/* shi-agent's own additions. The two vendored sheets (saluca-palette.css, console.css) are not edited. */
+pre.text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 88ch;
+  margin: 0 0 var(--s4);
+  padding: var(--s3);
+  background: var(--panel);
+  border: 1px solid var(--field-border);
+  border-radius: 4px;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
+}

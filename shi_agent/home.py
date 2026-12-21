@@ -14,6 +14,7 @@ the DRI, and no key exists that can re-seal the constitution.
 """
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -96,57 +97,128 @@ class Entity:
     op_pub: str
 
 
+HALT_REQUEST = "halt.request"
+
+
+@dataclass
+class Check:
+    name: str
+    ok: bool | None      # None = could not be checked, which is never a pass
+    detail: str
+
+
+def gate_report(home: Path, chain: Chain | None = None) -> tuple[list[Check], dict]:
+    """Every boot-gate check, run without a private key and without writing. Returns the checks and
+    what was learned (genesis payload, the charter, the DRI-signed hashes). Used by the boot gate and by
+    the console, so the two can never disagree about what 'intact' means."""
+    from . import seal as seal_mod
+    home = Path(home)
+    checks: list[Check] = []
+    info: dict = {}
+    missing = [f for f in ("chain.db", "seal.json", "charter.yaml") if not (home / f).exists()]
+    if missing:
+        checks.append(Check("home", False, f"not an entity home, or incomplete: missing {', '.join(missing)}"))
+        return checks, info
+    own = chain is None
+    chain = chain or Chain(home / "chain.db", readonly=True)
+    try:
+        g = chain.genesis()
+        if g is None:
+            checks.append(Check("genesis", False, "no genesis block"))
+            return checks, info
+        gp = g.payload
+        info["genesis"] = gp
+        dri_pub, op_pub = gp["dri_pubkey"], gp["operating_pubkey"]
+        ok, msg = chain.verify(allowed_signers={dri_pub, op_pub})
+        checks.append(Check("chain", ok, msg))
+        checks.append(Check("genesis signer", g.signer == dri_pub,
+                            "block 0 signed by the DRI" if g.signer == dri_pub else "genesis was not signed by the DRI"))
+        try:
+            s = seal_mod.load(home / "seal.json")
+            ok, msg = seal_mod.verify(s)
+            info["seal"] = s
+            checks.append(Check("constitution seal", ok, msg))
+            bound = gp["constitution_hash"] == s["constitution_hash"] and s["retire_pubkey"] == gp["retire_pubkey"]
+            checks.append(Check("genesis binds the seal", bound,
+                                "genesis binds this seal" if bound else "genesis does not bind this seal"))
+        except Exception as exc:
+            checks.append(Check("constitution seal", None, f"could not read the seal: {exc}"))
+        want_code, want_charter, bad_amend = gp["code_hash"], gp["charter_hash"], None
+        for b in chain.blocks(kind="amend"):
+            if b.signer != dri_pub:
+                bad_amend = b.seq
+                break
+            want_code = b.payload.get("code_hash", want_code)
+            want_charter = b.payload.get("charter_hash", want_charter)
+        checks.append(Check("amendments", bad_amend is None,
+                            "every amendment signed by the DRI" if bad_amend is None
+                            else f"amend block {bad_amend} not signed by the DRI"))
+        info["code_hash_signed"], info["charter_hash_signed"] = want_code, want_charter
+        code_now = code_hash()
+        checks.append(Check("code", code_now == want_code,
+                            "the agent's code is what the DRI last signed" if code_now == want_code else
+                            "the agent's code differs from what the DRI last signed (run `shi-agent amend "
+                            "--code` if you, the DRI, changed it)"))
+        try:
+            charter = load_charter(home / "charter.yaml")
+            info["charter"] = charter
+            same = charter_hash(charter) == want_charter
+            checks.append(Check("charter", same, "charter.yaml is what the DRI last signed" if same else
+                                "charter.yaml differs from what the DRI last signed (run `shi-agent amend "
+                                "--charter`)"))
+        except Exception as exc:
+            checks.append(Check("charter", None, f"could not read the charter: {exc}"))
+        halts, resumes = chain.blocks(kind="halt"), chain.blocks(kind="resume")
+        halted = bool(halts) and (not resumes or resumes[-1].seq < halts[-1].seq)
+        info["halted"] = halts[-1] if halted else None
+        checks.append(Check("halt", not halted, "not halted" if not halted else
+                            f"halted at block {halts[-1].seq} ({halts[-1].payload.get('reason')}); "
+                            "the DRI must review and run `shi-agent resume`"))
+        info["halt_requested"] = (home / HALT_REQUEST).exists()
+    finally:
+        if own:
+            chain.close()
+    return checks, info
+
+
 def open_entity(home: Path) -> Entity:
     """The boot gate. Every check must pass; anything that cannot be checked is a refusal."""
     home = Path(home)
-    for f in ("chain.db", "seal.json", "charter.yaml", "keys/operating.pem"):
-        if not (home / f).exists():
-            raise Halt(f"not an entity home, or incomplete: {home / f} is missing")
-    from . import seal as seal_mod
-    chain = Chain(home / "chain.db")
-    g = chain.genesis()
-    if g is None:
-        raise Halt("no genesis block")
-    gp = g.payload
-    dri_pub, op_pub = gp["dri_pubkey"], gp["operating_pubkey"]
-
-    ok, msg = chain.verify(allowed_signers={dri_pub, op_pub})
-    if not ok:
-        raise Halt(f"chain: {msg}")
-    if g.signer != dri_pub:
-        raise Halt("genesis was not signed by the DRI")
-
-    s = seal_mod.load(home / "seal.json")
-    ok, msg = seal_mod.verify(s)
-    if not ok:
-        raise Halt(f"constitution: {msg}")
-    if gp["constitution_hash"] != s["constitution_hash"] or s["retire_pubkey"] != gp["retire_pubkey"]:
-        raise Halt("genesis does not bind this seal")
-
-    # latest DRI-signed bindings for code and charter
-    want_code, want_charter = gp["code_hash"], gp["charter_hash"]
-    for b in chain.blocks(kind="amend"):
-        if b.signer != dri_pub:
-            raise Halt(f"amend block {b.seq} not signed by the DRI")
-        want_code = b.payload.get("code_hash", want_code)
-        want_charter = b.payload.get("charter_hash", want_charter)
-    if code_hash() != want_code:
-        raise Halt("the agent's code differs from what the DRI last signed (run `shi-agent amend --code` "
-                   "if you, the DRI, changed it)")
-    charter = load_charter(home / "charter.yaml")
-    if charter_hash(charter) != want_charter:
-        raise Halt("charter.yaml differs from what the DRI last signed (run `shi-agent amend --charter`)")
-
+    if not (home / "keys/operating.pem").exists():
+        raise Halt(f"not an entity home, or incomplete: {home / 'keys/operating.pem'} is missing")
+    chain = Chain(home / "chain.db") if (home / "chain.db").exists() else None
+    if chain is None:
+        raise Halt(f"not an entity home, or incomplete: {home / 'chain.db'} is missing")
+    checks, info = gate_report(home, chain)
+    for c in checks:
+        if c.ok is not True:
+            raise Halt(f"{c.name}: {c.detail}")
+    gp = info["genesis"]
     op_key = crypto.load_key(home / "keys/operating.pem")
-    if crypto.pub_hex(op_key) != op_pub:
+    if crypto.pub_hex(op_key) != gp["operating_pubkey"]:
         raise Halt("operating key does not match genesis")
+    ent = Entity(home, chain, info["charter"], op_key, gp, gp["dri_pubkey"], gp["operating_pubkey"])
+    consume_halt_request(ent)
+    return ent
 
-    halts = chain.blocks(kind="halt")
-    resumes = chain.blocks(kind="resume")
-    if halts and (not resumes or resumes[-1].seq < halts[-1].seq):
-        raise Halt(f"halted at block {halts[-1].seq} ({halts[-1].payload.get('reason')}); "
-                   "the DRI must review and run `shi-agent resume`")
-    return Entity(home, chain, charter, op_key, gp, dri_pub, op_pub)
+
+def consume_halt_request(ent: "Entity") -> None:
+    """A halt the DRI asked for from the console. The console cannot sign anything, so it leaves a
+    request; the entity itself writes and signs the halt block, then stops. Same split as the salucaos
+    console's release valve."""
+    req = Path(ent.home) / HALT_REQUEST
+    if not req.exists():
+        return
+    try:
+        body = json.loads(req.read_text(encoding="utf-8"))
+    except Exception:
+        body = {"reason": "unreadable halt request (treated as a halt)"}
+    b = ent.chain.append("halt", {"reason": "the DRI requested a halt from the console: "
+                                  + str(body.get("reason", ""))[:500],
+                                  "requested_at": body.get("requested_at"), "source": "console"},
+                         ent.operating_key)
+    req.rename(req.with_name(f"{HALT_REQUEST}.done-{b.seq}"))
+    raise Halt(f"halted at block {b.seq} at the DRI's request; review, then run `shi-agent resume`")
 
 
 def constitution_text() -> str:

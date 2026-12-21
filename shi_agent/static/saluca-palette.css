@@ -1,0 +1,146 @@
+/* =========================================================================
+   THE Saluca house palette. Canonical. Version 1.0.0, adopted 2026-08-22.
+
+   Oxblood on cream, light only, one palette for every product.
+
+   Source of truth:  saluca-suite-deploy/palette/saluca-palette.css
+   Machine-readable: saluca-suite-deploy/palette/saluca-palette.json
+   Verified by:      saluca-suite-deploy/palette/contrast_check.py
+   Defined by:       saluca-suite-deploy/docs/UI-STANDARD.md section 2.2
+
+   Do not edit a vendored copy of this file. Edit the canonical one, re-run
+   contrast_check.py, and re-vendor. palette/README.md says how.
+
+   Every ratio in the comments below was computed with the WCAG 2.x
+   relative-luminance formula, not estimated and not read off a screenshot.
+   ========================================================================= */
+
+:root {
+  /* --- Grounds ---------------------------------------------------------
+     Three, and only three. --paper is the page. */
+  --paper:        #fbfbfa;   /* the page */
+  --panel:        #f4f3ef;   /* recessed: callouts, table headers, code, sidebars */
+  --surface:      #ffffff;   /* raised: cards and dialogs above --panel. Sparingly. */
+
+  /* --- Ink -------------------------------------------------------------
+     paper / panel / surface */
+  --ink:          #141414;   /* 17.79 / 16.59 / 18.42  body, headings, default fg */
+  --ink-soft:     #2b2b2b;   /* 13.67 / 12.75 / 14.16  secondary prose, table cells */
+  --muted:        #6b6b6b;   /*  5.15 /  4.80 /  5.33  labels, captions, timestamps */
+
+  /* --muted is the floor. It is legal on --paper, --panel and --surface and
+     on NO OTHER GROUND: on --accent-wash it measures 4.40 and fails. There is
+     no lighter grey token. Adding one is a change to UI-STANDARD.md. */
+
+  /* --- Accent ----------------------------------------------------------
+     The one colour a customer may replace. See the white-label gate. */
+  --accent:       #6e0f1a;   /* 11.61 / 10.83 / 12.03  links, labels, rules, fills */
+  --accent-hover: #8a1420;   /*  9.21 /  8.59 /  9.54  hover and active */
+  --on-accent:    #fbfbfa;   /* 11.61 on the accent fill, 9.21 on the hover fill */
+  --accent-wash:  #f1e7e8;   /* accent 9.93 on it, --ink 15.21 on it */
+
+  /* There is no --accent-2. It was retired on 2026-08-22: its defaults were
+     gold #d4a853 (2.13 on paper) and teal #5adace (1.64), both dark-ground
+     colours, and a second customer colour doubles the validation surface for
+     no design benefit. Uses collapse to --accent-hover. */
+
+  /* --- Semantic --------------------------------------------------------
+     These carry decision meaning, so they are text colours, held to 4.5:1 on
+     every ground they can appear on. */
+  --grant:        #3d7a52;   /*  4.94 /  4.61 /  5.12  allow, healthy, pass */
+  --deny:         #b1492f;   /*  5.25 /  4.90 /  5.44  deny, failed, blocked */
+  --warn:         #7a6314;   /*  5.60 /  5.22 /  5.80  hold, degraded, review */
+  --info:         #5067b4;   /*  5.15 /  4.80 /  5.33  informational, neutral note */
+  --verd:         #2f6b6b;   /*  5.90 /  5.50 /  6.11  verification, tamper-evident thread */
+
+  /* --- Semantic washes -------------------------------------------------
+     Each verified to carry both its own semantic colour and --ink at AA.
+     Nothing else may carry text on a wash. */
+  --grant-wash:   #eef4f0;   /* grant 4.59 on it, ink 16.52 */
+  --deny-wash:    #f7ece9;   /* deny  4.69 on it, ink 15.90 */
+  --warn-wash:    #f4efe1;   /* warn  5.05 on it, ink 16.04 */
+  --info-wash:    #e9ecf7;   /* info  4.52 on it, ink 15.62 */
+  --verd-wash:    #e8f1f0;   /* verd  5.32 on it, ink 16.03 */
+  --seal-wash:    #f2ece0;   /* seal  4.87 on it, ink 15.66 */
+
+  /* --- Product signals -------------------------------------------------
+     One accent for the family, one restrained signal per product. A signal
+     marks state and identity. It is never a link, heading or body colour. */
+  --signal:       #d3705c;   /*  3.25 /  3.03 /  3.36  Tiresias Watch.
+                                LARGE TEXT (24px, or 18.66px bold) AND NON-TEXT
+                                MARKS ONLY. At body size use --signal-ink.
+                                Its margin on --panel is 0.03; do not darken
+                                --panel or lighten this without re-measuring. */
+  --signal-ink:   #a8452f;   /*  5.70 /  5.32 /  5.90  the body-safe form of --signal */
+  --seal:         #7d6234;   /*  5.53 /  5.16 /  5.72  tiresias.report document chrome */
+
+  /* --- Lines -----------------------------------------------------------
+     Two tokens, because they are two jobs. Conflating them is the single
+     most-repeated defect in the estate: every control border measured in the
+     2026-08-22 audit failed, at 1.25 to 1.57. */
+  --rule:         #d4d4d4;   /* 1.43 on paper. DECORATIVE HAIRLINES ONLY.
+                                Exempt from 1.4.11 because a divider between
+                                two paragraphs identifies nothing. */
+  --field-border: #8a8a8a;   /*  3.33 /  3.11 /  3.45  the visible boundary of
+                                any input, select, textarea or bordered
+                                control. WCAG 2.2 SC 1.4.11 wants 3:1. */
+
+  /* --- Type ------------------------------------------------------------
+     Georgia FIRST. "Iowan Old Style" or "Palatino Linotype" ahead of it means
+     Georgia never renders, and the surface ships a different typeface per
+     operating system. No web font, no next/font, no Google Fonts: every stack
+     resolves to something already on the machine. */
+  --serif: Georgia, Cambria, "Times New Roman", serif;
+  --sans:  "Helvetica Neue", Inter, Arial, sans-serif;
+  --mono:  "JetBrains Mono", Consolas, Menlo, monospace;
+
+  /* --- Spacing, 4px base ----------------------------------------------- */
+  --s1: 4px;   --s2: 8px;   --s3: 12px;  --s4: 16px;
+  --s5: 24px;  --s6: 32px;  --s7: 48px;  --s8: 64px;
+
+  /* --- Controls and radii ----------------------------------------------
+     26px clears WCAG 2.2 SC 2.5.8's 24x24 target minimum. A 20px icon button
+     does not, and must carry padding to 24px. */
+  --control-h:    32px;
+  --control-h-sm: 26px;
+  --r-xs: 3px;  --r: 5px;  --r-lg: 7px;
+}
+
+/* -------------------------------------------------------------------------
+   Focus. Declared ONCE, globally, before any component rule.
+
+   --accent measures 11.61 on paper, 10.83 on panel, 12.03 on surface, so the
+   ring clears SC 1.4.11's 3:1 by nearly four times on every house ground.
+
+   Component rules must not mention `outline` at all. :focus-visible has
+   specificity 0-1-0 and so does a class, so a later `.thing { outline: none }`
+   silently wins and nothing restores the ring. That is a live defect on four
+   surfaces in the estate and it is always written by an author who had already
+   got the global rule right.
+   ------------------------------------------------------------------------- */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+
+/* The ONLY permitted use of `outline: none` anywhere. */
+:focus:not(:focus-visible) { outline: none; }
+
+/* Where a focusable control sits directly on an accent fill with no
+   surrounding page for the 2px offset to land on, the ring needs its own
+   ground. */
+.on-accent-fill:focus-visible { box-shadow: 0 0 0 1px var(--paper); }
+
+/* -------------------------------------------------------------------------
+   There is no dark mode. Not a media query, not a [data-theme], not a .dark
+   class, not a toggle, not a localStorage key. A dark ground is a defect, and
+   the fix is to remove the ground rather than recolour the accent on it:
+   oxblood on near-black measures 1.53, which is why every previous dark theme
+   substituted clay and drifted off-palette.
+
+   Every document that uses this palette carries, in its <head>:
+       <meta name="color-scheme" content="light">
+   ------------------------------------------------------------------------- */
+
+::selection { background: var(--accent); color: var(--paper); }
