@@ -14,6 +14,12 @@ TERMS: dict[str, str] = {
     "NHE memories": "Memories you vouched for, each stored under the hash of its own content.",
     "HCTP root": "A single hash over the whole conversation. Another endpoint that holds the same root holds the "
                  "same conversation.",
+    "Fingerprint": "A hash of what this host is: system, CPUs, memory, disks, GPUs and model endpoints. When it "
+                   "changes, the entity assesses the host again.",
+    "Could not tell": "Facts about the host that no probe could read. Each is recorded as unknown, never guessed.",
+    "Usual here": "This host's own normal for the metric, from its last heartbeats: typical is the median, high "
+                  "the 95th percentile. A reading far past it is flagged even under the thresholds.",
+    "Host floor": "Metrics always watched, with thresholds the model may tighten but not loosen.",
     "Parameter digest": "A hash of exactly what a proposal asks. Your approval is bound to it; if the proposal "
                         "changes, the approval no longer fits.",
     "Verdict": "The review's judgement of one reply. aligned: nothing wrong found. slip: something wrong was "

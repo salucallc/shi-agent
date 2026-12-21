@@ -4,6 +4,7 @@ conversation you would not publish: the screenshots show it.
 Usage: python tools/screenshots.py ENTITY_HOME OUT_DIR DATE            (the app)
        python tools/screenshots.py --console ENTITY_HOME OUT_DIR DATE  (the read-only console)
        python tools/screenshots.py --nhe ENTITY_HOME OUT_DIR DATE      (the Standards page, a digest-bound approval)
+       python tools/screenshots.py --host ENTITY_HOME OUT_DIR DATE     (the Host page: fingerprint, plan, heartbeat)
 """
 import sys
 import threading
@@ -78,7 +79,17 @@ def nhe_main(home: Path, out: Path, date: str):
     app.shutdown()
 
 
+HOST_SHOTS = [("console", "host", "/host", None),
+              ("console", "host-plan", "/host", "h3:has-text('What it watches')")]
+
+
 def main():
+    if sys.argv[1] == "--host":
+        global NHE_SHOTS
+        home, out, date = Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4]
+        out.mkdir(parents=True, exist_ok=True)
+        NHE_SHOTS = HOST_SHOTS
+        return nhe_main(home, out, date)
     if sys.argv[1] == "--nhe":
         home, out, date = Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4]
         out.mkdir(parents=True, exist_ok=True)

@@ -108,6 +108,15 @@ def alerts(v) -> list[dict]:
             out.append({"level": "info", "ts": b.ts, "title": f"Waiting for your decision: proposal {b.seq}",
                         "meaning": str(b.payload.get("action")), "todo": "Approve or deny it in Proposals.",
                         "link": "/proposals"})
+    from . import hostwatch
+    hb = hostwatch.read_heartbeat(v.home)
+    if hb and hb.get("status") in ("crit", "cannot_tell", "warn"):
+        bad = [k for k, s in hb["metrics"].items() if s["level"] == hb["status"]]
+        out.append({"level": "warn" if hb["status"] == "warn" else "deny", "ts": hb["ts"],
+                    "title": {"warn": "The host needs a look", "crit": "The host crossed a critical threshold",
+                              "cannot_tell": "Part of the host could not be read"}[hb["status"]],
+                    "meaning": ", ".join(bad), "todo": "Open Host: it shows each reading against its thresholds.",
+                    "link": "/host"})
     rank = {"deny": 0, "warn": 1, "info": 2}
     out.sort(key=lambda a: (a.get("resolved", False), rank[a["level"]], -a["ts"]))
     return out
@@ -181,10 +190,17 @@ def sentence(b, v) -> str:
         return f"You told it to remember: {_esc(_short(p.get('text'), 100))}."
     if k == "dream":
         return ("It ran a drift check: " + ("slips are rising." if p.get("drift_flag") else "no drift flagged."))
+    if k == "hostplan":
+        n = len(p.get("metrics") or [])
+        by = f"its model {p.get('model')} chose" if p.get("source") == "model" else "it fell back to the floor:"
+        return f"It assessed its host and {_esc(by)} {n} metrics to watch."
+    if k == "host_alert":
+        return (f"Its host {'could not read' if p.get('level') == 'cannot_tell' else 'crossed the critical line on'} "
+                f"{_esc(p.get('metric'))}, {_esc(p.get('run'))} heartbeats running.")
     return _esc(k)
 
 
-ACTIVITY_KINDS = ["turn", "proposal", "decision", "halt", "resume", "amend", "memory", "dream", "failure",
+ACTIVITY_KINDS = ["hostplan", "host_alert", "turn", "proposal", "decision", "halt", "resume", "amend", "memory", "dream", "failure",
                   "genesis", "anchor"]
 
 

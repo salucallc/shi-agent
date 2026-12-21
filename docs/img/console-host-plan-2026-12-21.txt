@@ -1,0 +1,1 @@
+What the entity's model (glm-review) chose to watch on that host: thirteen metrics with a reading, a state, thresholds and a reason each. C: at 88.1 percent and the RTX 5090's memory at 93.2 percent are at warn; the baseline is still learning; docker_up shows thresholds fixed for an on/off metric.

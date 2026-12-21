@@ -138,6 +138,10 @@ writes, the other reviews.
 | `verify-audit FILE` | anyone | check an audit record without the entity or its content |
 | `app` (or no command) | DRI | the full app in your browser (see Quickstart) |
 | `console [--port N]` | anyone | the read-only audit console, for an observer (see below) |
+| `host fingerprint` | anyone | what this host is, and the metrics that can be collected on it |
+| `host plan [--floor-only]` | DRI's entity | the entity's model chooses what to watch on this host (signed) |
+| `host beat`, `host watch [--count N]` | DRI's entity | one heartbeat, or heartbeats at the plan's interval |
+| `host status` | anyone | the last heartbeat |
 
 `--home DIR` or `--entity NAME` picks the entity. `SHI_AGENT_DRI_PASSPHRASE` supplies the passphrase
 non-interactively (for scripts and tests).
@@ -177,6 +181,7 @@ The entity has no tools. When something should be done it writes a proposal, whi
 | selfdiag | The turn-by-turn review | `shi_agent/selfdiag.py` |
 | DRI acts | amend, approve, deny, resume, remember; each signed with the DRI's passphrase-protected key | `shi_agent/dri.py` |
 | NHE binding | The entity's NHE identity, manifest, audit, memory, authorization and HCTP continuity, built on the draft implementations in `shi_agent/nhe/` | `shi_agent/speak.py` |
+| Host watch | Fingerprints the host, has the entity's model choose what to watch there and why, and keeps a heartbeat against the plan's thresholds and the host's own baseline | `shi_agent/hostwatch.py` |
 | Dream | The slow loop: the reading mix now against earlier, recurring findings, open commitments, undecided proposals. Records its report, changes nothing | `shi_agent/dream.py` |
 
 ### The entity's home
@@ -213,6 +218,35 @@ every start. The console's Standards page shows the same checks in plain words. 
 wire formats to -01, so the encodings are this implementation's choices; each is written down in
 `docs/nhe/`, with the questions it raises for the next revision of each draft.
 
+### Watching the host it runs on
+
+An entity knows the machine it runs on. `shi-agent host plan` fingerprints the host (system, CPUs, memory,
+disks, NVIDIA GPUs, whether it is in a container or WSL, Docker, a battery, and the host and port of each
+model endpoint in the charter), then asks the entity's own models which metrics to watch and at which
+thresholds, with a reason for each. They choose from a fixed catalogue of what the code can actually
+collect on that host:
+
+- A floor is always watched: CPU, memory, every disk, GPU memory, temperature and power, battery, and
+  whether each model endpoint answers. The model can add metrics and tighten the floor's thresholds,
+  never drop or loosen them.
+- An answer that names a metric this host cannot collect, or breaks a bound, is refused whole. The
+  entity then watches the floor, and the record says why.
+- The plan is signed into the chain, and the model call gets its NHE audit entry.
+
+`shi-agent host watch` keeps a heartbeat at the plan's interval and writes the latest to
+`host/heartbeat.json`, which is what a mesh layer sends:
+
+- Each reading is compared with its thresholds and with the host's own baseline (its last 60
+  heartbeats), so something far outside normal is flagged even under the thresholds.
+- A reading that cannot be taken counts as "cannot tell", which is never fine.
+- A critical or unreadable reading that lasts three heartbeats is signed into the chain, at most once
+  per metric every 15 minutes.
+- When the host itself changes (a GPU added, a disk gone, a model endpoint moved), the entity assesses it
+  again. A probe that fails for a moment does not count as a change.
+
+The console's Host page shows all of it. This rebuilds the host fingerprinting the spring 2026 mesh nodes
+ran; that code did not survive, so this is a new implementation of the same idea.
+
 ### Seeing what it has been doing: the console
 
 `shi-agent console` starts a separate, optional process and prints a one-time link. Open it in your
@@ -234,6 +268,8 @@ browser to read the entity's whole record:
 - **Proposals**: what it asked you to do, and what you decided.
 - **Chain**: every block, who signed it, and whether the chain verifies.
 - **Export**: download either export.
+- **Host**: the machine it runs on, what its model chose to watch there and why, each reading against
+  its thresholds and its usual range, and the host alerts it signed.
 - **Glossary**: what every field means. The same plain-language explanation sits under each label
   wherever it appears.
 
@@ -290,6 +326,12 @@ The same entity after its DRI enrolled it in NHE:
 
 ![A proposal in the app with its parameter digest shown above Approve and Deny](docs/img/app-nhe-approval-2026-12-21.png)
 
+The Host page, after the entity assessed a dual-GPU workstation:
+
+![The Host page: the host's facts, its fingerprint, and a heartbeat that needs a look](docs/img/console-host-2026-12-21.png)
+
+![What it watches: thirteen metrics the model chose, each with its reading, thresholds and reason; C: and the RTX 5090's memory at warn](docs/img/console-host-plan-2026-12-21.png)
+
 Each image has a `.txt` beside it describing what it shows. `tools/screenshots.py` regenerates them
 against an entity home; `tools/make_banner.py` renders the banner and the social preview.
 
@@ -313,6 +355,9 @@ against an entity home; `tools/make_banner.py` renders the banner and the social
   still has no tools.
 - The mesh and the coordinator handshake exist as libraries only. Nothing here sends anything over a network
   except the model calls.
+- Host watching reads NVIDIA GPUs only (through `nvidia-smi`). CPU and memory are read on Linux and
+  Windows; on macOS the plan has the disks, the battery and the endpoints. Endpoint checks are a TCP
+  connect, not a model call. The heartbeat is written to disk; nothing in shi-agent sends it anywhere.
 - A functional artifact. No claim of sentience.
 
 ## Tests
@@ -321,7 +366,7 @@ against an entity home; `tools/make_banner.py` renders the banner and the social
 changes without the DRI, an amend signed by the entity's own key, unreadable reviews, fallback,
 observe and correct modes, the axiomatic halt, commitments carried to the next turn, proposals, dream.
 
-453 tests as of the NHE release, 2026-12-21. Each NHE draft's module was written from the draft text
+484 tests as of host watching, 2026-12-21. Each NHE draft's module was written from the draft text
 alone, with expected values recomputed independently in its tests, and every guarantee was checked by
 breaking it on purpose and watching a test fail. HCTP's expected values are extracted from the draft's
 Appendix A by code; they also agree with the published -00 vectors in saluca-labs/hctp. The -01 vector
