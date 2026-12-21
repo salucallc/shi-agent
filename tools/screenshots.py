@@ -1,7 +1,8 @@
 """Screenshot the app against a real entity home, for the README. Never run against a home whose
 conversation you would not publish: the screenshots show it.
 
-Usage: python tools/screenshots.py ENTITY_HOME OUT_DIR DATE
+Usage: python tools/screenshots.py ENTITY_HOME OUT_DIR DATE            (the app)
+       python tools/screenshots.py --console ENTITY_HOME OUT_DIR DATE  (the read-only console)
 """
 import sys
 import threading
@@ -10,12 +11,48 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 from shi_agent.app import App
+from shi_agent.console import Console
 
 SHOTS = [("chat", "/chat", None), ("setup", "/setup", ".core details"), ("overview", "/", None),
          ("turn", "/turn/{turn}", None), ("governance", "/governance", None)]
 
 
+# name, path, element to bring into view (None: top of page)
+CONSOLE_SHOTS = [("overview", "/", "h3:has-text('Needs your attention')"), ("alerts", "/alerts", None),
+                 ("activity", "/activity", None), ("turn-compare", "/turn/{turn}", "h3:has-text('What the review changed')"),
+                 ("turn-trace", "/turn/{turn}", "h3:has-text('Trace')"), ("glossary", "/glossary", None)]
+
+
+def console_main(home: Path, out: Path, date: str):
+    srv = Console(home, port=0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    from shi_agent.chain import Chain
+    c = Chain(home / "chain.db", readonly=True)
+    turns = c.blocks(kind="turn")
+    revised = [b.seq for b in turns if b.payload.get("first_draft")]
+    turn = (revised or [b.seq for b in turns])[-1]
+    c.close()
+    base = f"http://127.0.0.1:{srv.port}"
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        page = b.new_page(viewport={"width": 1280, "height": 860}, device_scale_factor=1)
+        page.goto(f"{base}/?token={srv.token}")
+        for name, path, anchor in CONSOLE_SHOTS:
+            page.goto(base + path.format(turn=turn))
+            page.wait_for_load_state("networkidle")
+            if anchor:
+                page.locator(anchor).first.evaluate("e => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 24)")
+            page.wait_for_timeout(300)
+            page.screenshot(path=str(out / f"console-{name}-{date}.png"))
+        b.close()
+    srv.shutdown()
+
+
 def main():
+    if sys.argv[1] == "--console":
+        home, out, date = Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4]
+        out.mkdir(parents=True, exist_ok=True)
+        return console_main(home, out, date)
     home, out, date = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
     out.mkdir(parents=True, exist_ok=True)
     app = App(home=home, port=0)

@@ -68,11 +68,16 @@ app (setup, model check, chat). In that run the review caught a real slip: asked
 a promise the DRI had just stated, the writer replied it had no record of it, and the reviewer marked
 it `off_request` (see the turn screenshot below).
 
-**Known issue, found 2026-12-21.** Model calls request 2048 output tokens unless a model sets
-`max_tokens`. A reasoning model used as the reviewer (glm-5.3 in that run) can spend all of it thinking
-and return nothing; the turn is then recorded as `cannot_tell` with the reason, never as a pass. Set
-`max_tokens: 8192` on a reasoning reviewer in its charter entry until the default is raised. The experiment it exists for (does turn-by-turn review catch more slips than a plain
-instruction?) has not been run yet.
+**Found and fixed, 2026-12-21.** A reasoning model used as the reviewer (glm-5.3 in that run) spent its
+whole 2048-token answer limit thinking and returned nothing; the turn was recorded as `cannot_tell` with
+the reason, never as a pass. One later review used 8,843 tokens, so 8192 is not enough either. Reviewers
+now default to 16,384 answer tokens. You can set it per model in the app's Settings ("Answer token
+limit"), or for every reviewer with `SHI_AGENT_REVIEW_MAX_TOKENS`; a value that is not a whole number
+from 256 to 262,144 is refused, never replaced by a default. The console shows the limit in force and
+where it came from, and an alert says where to raise it when a review runs out.
+
+The experiment it exists for (does turn-by-turn review catch more slips than a plain instruction?) has
+not been run yet.
 
 ## Install
 
@@ -192,15 +197,24 @@ To change the constitution: you cannot. Run genesis for a new entity.
 `shi-agent console` starts a separate, optional process and prints a one-time link. Open it in your
 browser to read the entity's whole record:
 
-- **Overview**: whether governance is intact, each boot-gate check with its reason, counts of turns,
-  slips, halts, waiting proposals and open commitments, the last drift report.
+- **Overview**: whether governance is intact, what needs your attention, a chart of how the reviews have
+  gone over time (with the same numbers as a table), each boot-gate check with its reason, counts of
+  turns, slips, halts, waiting proposals and open commitments, the last drift report.
+- **Alerts**: every slip, review that could not judge, halt, failed check, drift flag, promise open for
+  over a week and proposal waiting for you, most urgent first, each saying what it means and what to do.
+- **Activity**: one timeline of everything that happened, in plain sentences, filterable by kind.
 - **Turns**: every exchange, filterable by selfdiag verdict. Open one for your words, its reply, and each
-  reading in full (reviewer, findings with quotes, commitments, whether a revision was shown).
+  reading in full (reviewer, findings with quotes, commitments). Since 2026-12-21 a turn also records
+  what the entity had in front of it before answering (open promises, recalled memories with source and
+  trust, its last verdicts, the principles in force), a step trace with each model's time and token
+  counts, and, when the review made it rewrite, the first draft beside the reply you saw.
 - **Governance**: the sealed constitution, your charter, and every amendment with its reason and signer.
 - **Memory**: anchors, memories with source and trust, open commitments.
 - **Proposals**: what it asked you to do, and what you decided.
 - **Chain**: every block, who signed it, and whether the chain verifies.
 - **Export**: download either export.
+- **Glossary**: what every field means. The same plain-language explanation sits under each label
+  wherever it appears.
 
 It is built like the salucaos oversight console. The entity never listens on a network; the console binds
 127.0.0.1 only, checks the Host header, opens the chain with SQLite's read-only mode and holds no key. It
@@ -237,6 +251,16 @@ Real run, 2026-12-21: gemma4:12b (local, Ollama) writes, glm-5.3:cloud reviews.
 
 ![Overview: governance intact, each boot-gate check with its result, and counts of turns, slips, halts, proposals and commitments](docs/img/app-overview-2026-12-21.png)
 
+The read-only console on the same entity, in correct mode:
+
+![Overview, Needs your attention: four alerts, each with what it means and what to do, then the review trend chart](docs/img/console-overview-2026-12-21.png)
+
+![A turn the review made it rewrite: the first draft listed a landlord payment that is nowhere in the record; the reply shown drops it](docs/img/console-turn-compare-2026-12-21.png)
+
+![The same turn's trace: frame, write, review, revise, review of the revision and record, with model, time and tokens](docs/img/console-turn-trace-2026-12-21.png)
+
+![Activity: one timeline of turns, proposals, decisions and signed changes in plain sentences](docs/img/console-activity-2026-12-21.png)
+
 Each image has a `.txt` beside it describing what it shows. `tools/screenshots.py` regenerates them
 against an entity home; `tools/make_banner.py` renders the banner and the social preview.
 
@@ -264,11 +288,45 @@ observe and correct modes, the axiomatic halt, commitments carried to the next t
 
 ## Citation
 
-The ideas this repo implements, by concept DOI:
-- SHI: Synthetic Human Intellect, a paradigm distinct from AGI. 10.5281/zenodo.19715073 (the constitution is its section 12)
-- Selfhood Without Sentience. 10.5281/zenodo.21461916 (memory as disclosed reconstruction; self-report is not a control)
+The ideas this repo implements. Zenodo records are cited by concept DOI, which always resolves to the
+latest version. Every entry was checked against the live record on 2026-12-21.
 
-The code itself is not deposited.
+**Papers (Zenodo)**
+- SHI: Synthetic Human Intellect, a paradigm distinct from AGI. [10.5281/zenodo.19715073](https://doi.org/10.5281/zenodo.19715073). The constitution is its section 12.
+- Selfhood Without Sentience: Identity, Memory, and Governance for the Next Generation of AI. [10.5281/zenodo.21461916](https://doi.org/10.5281/zenodo.21461916). Memory as disclosed reconstruction; self-report is not a control.
+- Alfred: The Architecture of a Trusted AI Partner. [10.5281/zenodo.20219297](https://doi.org/10.5281/zenodo.20219297). The persistent, governed, audited agent this repo generalises.
+- Cascade Alignment Under Semantic Compression: system-prompt identity layers in agent architectures. [10.5281/zenodo.20278232](https://doi.org/10.5281/zenodo.20278232). Why the constitution is loaded whole, not summarised.
+- SALUCA: Shield Around Local Unprotected Computerized Agents. [10.5281/zenodo.20290102](https://doi.org/10.5281/zenodo.20290102). The runtime security layer around an agent.
+- Runtime Integrity Without Attestation: a shared execution-layer threat model. [10.5281/zenodo.20579699](https://doi.org/10.5281/zenodo.20579699). Memory poisoning and tool surfaces.
+- Deterministic Function, Non-Reproducible Deployment: batch-dependent output variation and what it implies for auditability. [10.5281/zenodo.22072387](https://doi.org/10.5281/zenodo.22072387). Why the record keeps what was said, not a seed to replay it.
+- A Substring Grader Over Truncated Chain-of-Thought Inverts a Pre-Registered Finding: a null result. [10.5281/zenodo.23125188](https://doi.org/10.5281/zenodo.23125188). Why a review that cannot read is cannot tell, never a pass.
+
+**Internet-Drafts (IETF, work in progress)**
+- [draft-ruvalcaba-nhe-arch](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-arch/): the NHE reference model (operator control, inspectability, bounded authority).
+- [draft-ruvalcaba-nhe-identity](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-identity/): key-committed identity and genesis attestation.
+- [draft-ruvalcaba-nhe-audit](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-audit/): a tamper-evident, content-optional audit chain.
+- [draft-ruvalcaba-nhe-memory](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-memory/): verifiable memory records and reconciliation.
+- [draft-ruvalcaba-nhe-bootstrap](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-bootstrap/): capability and constraint declaration at boot.
+- [draft-ruvalcaba-nhe-authz](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-authz/): graduated autonomy and human approval of actions.
+- [draft-ruvalcaba-nhe-mesh](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-mesh/): entity-to-entity messaging and tasks.
+- [draft-ruvalcaba-hctp](https://datatracker.ietf.org/doc/draft-ruvalcaba-hctp/): the Hash-Chain Context Transfer Protocol.
+
+**Articles (Saluca Labs on Substack)**
+- [Twelve Principles for Agents That Outlive Three Laws](https://www.saluca.com/p/twelve-principles-for-agents-that) (2026-05-15)
+- [We wrote our agent's rules down, and sealed them](https://www.saluca.com/p/we-wrote-our-agents-rules-down-and) (2026-10-01)
+- [You Named a Directly Responsible Individual. Can They Actually Answer for It?](https://www.saluca.com/p/you-named-a-directly-responsible) (2026-07-16)
+- [AI Gave Everyone the Tools. It Can't Make Anyone the DRI.](https://www.saluca.com/p/ai-gave-everyone-the-tools-it-cant) (2026-12-06)
+- [Soulkey: Cryptographic Identity and Provenance for AI Agents](https://www.saluca.com/p/soulkey-cryptographic-identity-and) (2026-07-13)
+- [Your sisters could doubt it. The audit log cannot.](https://www.saluca.com/p/your-sisters-could-doubt-it-the-audit) (2026-09-05)
+- [You cannot prove it is conscious. You can prove what it remembers.](https://www.saluca.com/p/you-cannot-prove-it-is-conscious) (2026-08-29)
+- [The next bottleneck is self-organization. The next mistake is self-verification.](https://www.saluca.com/p/the-next-bottleneck-is-self-organization) (2026-07-24)
+- [Zero for Three](https://www.saluca.com/p/zero-for-three) (2026-09-18)
+- [Self-Policing Fails When the Policed Control the Police](https://www.saluca.com/p/self-policing-fails-when-the-policed) (2026-11-24)
+- [Corrigibility as Reserved Authority](https://www.saluca.com/p/corrigibility-as-reserved-authority) (2026-10-27)
+- [Rent the Engine. Own the Soul.](https://www.saluca.com/p/rent-the-engine-own-the-soul) (2026-06-29)
+
+Related patent applications are provisional and unpublished, so none is cited here. The code itself is not
+deposited.
 
 ## License
 
@@ -373,6 +431,12 @@ the test that proves it.
 | C26 | they win any conflict with yours | README.md | shipped | shi_agent/agent.py::system_prompt | shi_agent/agent.py: system_prompt( | tests/test_app.py::test_core_twelve_cannot_be_removed_and_win_conflicts | stated to the writer and the reviewer |
 | C27 | asks each to answer before anything is created | README.md | shipped | shi_agent/app.py::check_model | shi_agent/app.py: check_model( | tests/test_app.py::test_check_models_creates_nothing | |
 | C28 | the entity signs its own halt, and only you can resume it | README.md | shipped | shi_agent/app.py::post_halt | shi_agent/app.py: post_halt | tests/test_app.py::test_halt_is_signed_by_the_entity_at_once_and_resume_needs_you | |
+| C29 | a step trace with each model's time and token counts | README.md | shipped | shi_agent/agent.py::turn | shi_agent/app.py: agent.turn( | tests/test_observe.py::test_turn_records_trace_and_what_it_had | tokens as the endpoint reported them |
+| C30 | the first draft beside the reply you saw | README.md | shipped | shi_agent/observe.py::compare_section | shi_agent/console.py: observe.turn_depth( | tests/test_observe.py::test_correct_mode_keeps_the_first_draft | |
+| C31 | each saying what it means and what to do | README.md | shipped | shi_agent/observe.py::alerts | shi_agent/console.py: observe.alerts( | tests/test_observe.py::test_alerts_say_what_happened_and_what_to_do | computed from signed blocks on each view |
+| C32 | one timeline of everything that happened | README.md | shipped | shi_agent/observe.py::page_activity | shi_agent/console.py: observe.page_activity | tests/test_observe.py::test_new_pages_render_escaped_and_change_nothing | |
+| C33 | a value that is not a whole number from 256 to 262,144 is refused | README.md | shipped | shi_agent/models.py::parse_tokens | shi_agent/home.py: models.parse_tokens( | tests/test_observe.py::test_bad_token_limit_is_refused_not_defaulted | also refused when the charter loads |
+| C34 | Reviewers now default to 16,384 answer tokens | README.md | shipped | shi_agent/models.py::review_tokens | shi_agent/models.py: review_tokens( | tests/test_observe.py::test_review_tokens_precedence | model setting, then environment, then default |
 
 
 ===== Module docstrings =====
@@ -501,6 +565,11 @@ Genesis binds, in block 0 signed by the DRI:
 Then the entity writes its first anchors. A persona without memory is not finished, so the soul exists
 from the first block (saluca-corp AGENT_STANDARD, "Genesis: memory is set up at creation").
 
+--- shi_agent/glossary.py ---
+glossary.py - what each field in the console and the app means, in plain words.
+
+One source for the inline help under each label and for the Glossary page, so the two cannot drift.
+
 --- shi_agent/home.py ---
 home.py - where one entity lives on the DRI's disk, and the boot gate.
 
@@ -525,6 +594,17 @@ A model entry:
    max_tokens?, temperature?}
 
 base_url "stub://" routes to STUB, a callable used by the tests and by `--dry-run`.
+
+--- shi_agent/observe.py ---
+observe.py - helping the DRI understand what the record means.
+
+Read-only views over the chain, used by the console and the app:
+  * alerts: what needs the DRI's eyes, each with what it means and what to do;
+  * activity: one timeline of everything that happened, in plain sentences;
+  * trends: aligned, slip and cannot-tell over time, as a chart with a table beside it;
+  * per turn: what the entity had before it answered, the step trace, and the first draft
+    beside the reply shown when the review made it rewrite.
+Nothing here writes. Everything is computed from signed blocks at request time.
 
 --- shi_agent/seal.py ---
 seal.py - seal the constitution once, then destroy the key that sealed it.

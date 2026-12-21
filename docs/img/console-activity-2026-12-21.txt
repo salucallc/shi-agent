@@ -1,0 +1,1 @@
+The Activity page: one timeline of every turn, proposal, decision, halt, resume, signed change and memory, newest first, in plain sentences, with filters by kind.

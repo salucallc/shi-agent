@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 
 from . import models
 from .home import PRECEDENCE, constitution_text, tier_of
@@ -126,16 +127,19 @@ def review(all_models: list[dict], replied_with: str, frame: dict, draft: str) -
         return {"verdict": "cannot_tell", "findings": [], "commitments_made": [], "commitments_kept": [],
                 "correction_absorbed": None, "confidence": None, "error": "no review model configured",
                 "reviewer": None, "independent": False}
+    t0 = time.perf_counter()
     try:
         a = models.ask(pool, build_review(frame, draft))
     except models.AllModelsFailed as exc:
         return {"verdict": "cannot_tell", "findings": [], "commitments_made": [], "commitments_kept": [],
                 "correction_absorbed": None, "confidence": None, "error": f"review failed: {exc}",
-                "reviewer": None, "independent": False}
+                "reviewer": None, "independent": False, "review_ms": int((time.perf_counter() - t0) * 1000),
+                "review_tried": exc.args[0]}
     r = parse_reading(a.text)
     r["reviewer"] = a.model
     r["independent"] = a.model != replied_with
     r["severity"] = severity(r)
+    r["review_ms"], r["review_usage"], r["review_tried"] = a.ms, a.usage, a.tried
     return r
 
 

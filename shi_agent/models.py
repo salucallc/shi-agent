@@ -14,6 +14,7 @@ base_url "stub://" routes to STUB, a callable used by the tests and by `--dry-ru
 from __future__ import annotations
 
 import os
+import time
 from dataclasses import dataclass
 
 import httpx
@@ -30,13 +31,19 @@ class Answer:
     text: str
     model: str
     tried: list
+    ms: int = 0                 # wall time of the call that answered
+    usage: dict | None = None   # token counts as the endpoint reported them; None if it did not
 
 
 def _call(entry: dict, messages: list[dict], timeout: float) -> str:
+    return _call_full(entry, messages, timeout)[0]
+
+
+def _call_full(entry: dict, messages: list[dict], timeout: float) -> tuple[str, dict | None]:
     if entry["base_url"].startswith("stub://"):
         if STUB is None:
             raise RuntimeError("stub model configured but no stub responder is set")
-        return STUB(entry, messages)
+        return STUB(entry, messages), None
     headers = {"Content-Type": "application/json"}
     env = entry.get("api_key_env")
     if env:
@@ -45,26 +52,32 @@ def _call(entry: dict, messages: list[dict], timeout: float) -> str:
             raise RuntimeError(f"environment variable {env} is not set")
         headers["Authorization"] = f"Bearer {val}"
     body = {"model": entry["model"], "messages": messages,
-            "max_tokens": int(entry.get("max_tokens", 2048))}
+            "max_tokens": int(entry.get("max_tokens") or WRITE_MAX_TOKENS)}
     if "temperature" in entry:
         body["temperature"] = entry["temperature"]
     url = entry["base_url"].rstrip("/") + "/chat/completions"
     r = httpx.post(url, json=body, headers=headers, timeout=timeout)
     r.raise_for_status()
-    choice = r.json()["choices"][0]
+    data = r.json()
+    choice = data["choices"][0]
     content = (choice.get("message") or {}).get("content")
     if not content:
         raise RuntimeError(f"empty answer (finish_reason {choice.get('finish_reason')})")
-    return content
+    u = data.get("usage") or {}
+    usage = {k: u[k] for k in ("prompt_tokens", "completion_tokens", "total_tokens") if isinstance(u.get(k), int)}
+    return content, (usage or None)
 
 
 def ask(entries: list[dict], messages: list[dict], timeout: float = 180.0) -> Answer:
     tried = []
     for e in entries:
+        t0 = time.perf_counter()
         try:
-            return Answer(_call(e, messages, timeout), e["name"], tried)
+            text, usage = _call_full(e, messages, timeout)
+            return Answer(text, e["name"], tried, int((time.perf_counter() - t0) * 1000), usage)
         except Exception as exc:  # fall down the list, but keep what happened
-            tried.append({"model": e["name"], "error": f"{type(exc).__name__}: {str(exc)[:200]}"})
+            tried.append({"model": e["name"], "error": f"{type(exc).__name__}: {str(exc)[:200]}",
+                          "ms": int((time.perf_counter() - t0) * 1000)})
     raise AllModelsFailed(tried)
 
 
@@ -72,10 +85,39 @@ def reply_models(models: list[dict]) -> list[dict]:
     return [m for m in models if m.get("role", "both") in ("reply", "both")]
 
 
+WRITE_MAX_TOKENS = 2048
+REVIEW_MAX_TOKENS = 16384   # a reasoning reviewer thinks before it answers; 2048 and even 8192 ran out
+REVIEW_ENV = "SHI_AGENT_REVIEW_MAX_TOKENS"
+TOKENS_MIN, TOKENS_MAX = 256, 262144
+
+
+def parse_tokens(raw, where: str) -> int:
+    """A token limit, or a refusal. An unreadable value never falls back to a default."""
+    try:
+        n = int(str(raw).strip())
+    except ValueError:
+        raise ValueError(f"{where}: {raw!r} is not a whole number of tokens") from None
+    if not TOKENS_MIN <= n <= TOKENS_MAX:
+        raise ValueError(f"{where}: {n} is outside {TOKENS_MIN} to {TOKENS_MAX} tokens")
+    return n
+
+
+def review_tokens(entry: dict) -> tuple[int, str]:
+    """The answer-token limit a reviewer runs with, and where it came from: the model's own setting,
+    then the environment, then the built-in default."""
+    if entry.get("max_tokens") not in (None, ""):
+        return parse_tokens(entry["max_tokens"], f"model {entry.get('name')} max_tokens"), "set on the model"
+    env = os.environ.get(REVIEW_ENV, "").strip()
+    if env:
+        return parse_tokens(env, REVIEW_ENV), f"environment ({REVIEW_ENV})"
+    return REVIEW_MAX_TOKENS, "built-in default"
+
+
 def review_models(models: list[dict], replied_with: str) -> tuple[list[dict], bool]:
     """Reviewers, preferring a model other than the one that wrote the draft (a verifier should not be
-    the thing that produced the work). Returns (ordered list, independent?)."""
-    pool = [m for m in models if m.get("role", "both") in ("review", "both")]
+    the thing that produced the work). Returns (ordered list, independent?). Each carries the token limit
+    it reviews with (see review_tokens)."""
+    pool = [dict(m, max_tokens=review_tokens(m)[0]) for m in models if m.get("role", "both") in ("review", "both")]
     other = [m for m in pool if m["name"] != replied_with]
     same = [m for m in pool if m["name"] == replied_with]
     return other + same, bool(other)
