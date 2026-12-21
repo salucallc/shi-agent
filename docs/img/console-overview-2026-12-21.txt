@@ -1,0 +1,1 @@
+The read-only console's overview, scrolled to 'Needs your attention': four open alerts, each with what it means and what to do (two reviews that ran out of tokens, a slip in turn 5, a proposal waiting), then the review trend chart (aligned, slip, cannot tell per hour) with a table of the same numbers. Real run: gemma4:12b writes, glm-5.3:cloud reviews. Scratch entity.

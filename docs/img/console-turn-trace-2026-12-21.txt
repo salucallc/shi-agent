@@ -1,0 +1,1 @@
+The same turn's trace: frame, write, review, revise, review of the revision, record, with the model, wall time and token counts each model reported (whole turn 260 s on local and cloud Ollama).

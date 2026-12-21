@@ -173,7 +173,13 @@ def charter_fields(c: dict, local: list[str], results: dict | None = None) -> st
                 + field("Key variable (if needed)", f"m{i}_api_key_env", m.get("api_key_env", ""),
                         attrs='autocomplete="off" placeholder="e.g. OPENROUTER_API_KEY"')
                 + f'<div class="field"><label for="f-m{i}_role">Role</label><select id="f-m{i}_role" '
-                  f'name="m{i}_role">{opts}</select></div>' + res_html + "</div>")
+                  f'name="m{i}_role">{opts}</select></div>'
+                + field("Answer token limit", f"m{i}_max_tokens", str(m.get("max_tokens", "") or ""),
+                        hint=f"Blank uses the default: {models.WRITE_MAX_TOKENS} for writing, "
+                             f"{models.REVIEW_MAX_TOKENS} for reviewing (or ${models.REVIEW_ENV}). Raise it if "
+                             "reviews come back as cannot tell with finish_reason length.",
+                        attrs='inputmode="numeric" autocomplete="off"')
+                + res_html + "</div>")
     return out + "</fieldset>"
 
 
@@ -209,6 +215,11 @@ def charter_from_form(f: dict, base: dict) -> dict:
             raise ValueError(f"model row {i + 1} needs a name, an address and a model")
         m = dict(old.get(name, {}))
         m.update({"name": name, "base_url": url, "model": model, "role": f.get(f"m{i}_role", "both")})
+        mt = f.get(f"m{i}_max_tokens", "").strip()
+        if mt:
+            m["max_tokens"] = models.parse_tokens(mt, f"model {name}: answer token limit")
+        else:
+            m.pop("max_tokens", None)
         env = f.get(f"m{i}_api_key_env", "").strip()
         if env:
             if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", env):
@@ -304,7 +315,8 @@ def page_setup(srv, f: dict | None = None, results=None, msg="", err="") -> str:
 def _rows_from_form(f: dict) -> list[dict]:
     out = []
     for i in range(10):
-        row = {k: f.get(f"m{i}_{k}", "").strip() for k in ("name", "base_url", "model", "api_key_env", "role")}
+        row = {k: f.get(f"m{i}_{k}", "").strip()
+               for k in ("name", "base_url", "model", "api_key_env", "role", "max_tokens")}
         if any(row[k] for k in ("name", "base_url", "model", "api_key_env")):
             out.append({k: v for k, v in row.items() if v})
     return out

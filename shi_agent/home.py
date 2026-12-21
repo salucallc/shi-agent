@@ -21,7 +21,7 @@ from pathlib import Path
 
 import yaml
 
-from . import constitution, crypto
+from . import constitution, crypto, models
 from .chain import Chain
 
 PKG = Path(__file__).resolve().parent
@@ -70,6 +70,8 @@ def validate_charter(c: dict) -> None:
         seen.add(m["name"])
         if m.get("role", "both") not in ("reply", "review", "both"):
             raise ValueError(f"bad role for {m['name']}")
+        if m.get("max_tokens") not in (None, ""):
+            models.parse_tokens(m["max_tokens"], f"model {m['name']} max_tokens")
         for k in m:
             if "key" in k.lower() and k != "api_key_env":
                 raise ValueError(f"model {m['name']}: put keys in an environment variable (api_key_env), "

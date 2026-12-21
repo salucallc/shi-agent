@@ -26,8 +26,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import constitution, export as export_mod, soul
+from . import constitution, export as export_mod, observe, soul
 from .chain import Chain
+from .glossary import help_for
 from .home import HALT_REQUEST, PRECEDENCE, gate_report
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -44,8 +45,9 @@ HEADERS = {
 }
 CUR_PAGE = ' aria-current="page"'
 CUR = ' aria-current="true"'
-NAV = [("/", "Overview"), ("/turns", "Turns"), ("/governance", "Governance"), ("/memory", "Memory"),
-       ("/proposals", "Proposals"), ("/chain", "Chain"), ("/export", "Export")]
+NAV = [("/", "Overview"), ("/alerts", "Alerts"), ("/activity", "Activity"), ("/turns", "Turns"), ("/governance", "Governance"), ("/memory", "Memory"),
+       ("/proposals", "Proposals"), ("/chain", "Chain"), ("/export", "Export"),
+       ("/glossary", "Glossary")]
 
 
 def esc(v) -> str:
@@ -79,7 +81,11 @@ def table(headers, rows, caption="") -> str:
 
 
 def kv(pairs) -> str:
-    return '<dl class="kv">' + "".join(f"<dt>{esc(k)}</dt><dd>{v}</dd>" for k, v in pairs) + "</dl>"
+    """Label and value rows. A label the glossary knows carries its plain-language meaning beneath it."""
+    def dt(k):
+        h = help_for(k)
+        return f'<dt>{esc(k)}' + (f'<span class="help">{esc(h)}</span>' if h else "") + "</dt>"
+    return '<dl class="kv">' + "".join(f"{dt(k)}<dd>{v}</dd>" for k, v in pairs) + "</dl>"
 
 
 def short(text, n=140) -> str:
@@ -116,7 +122,9 @@ APP_NAV = [("/chat", "Chat"), *NAV, ("/settings", "Settings")]
 
 
 def shell(v: View, active: str, title: str, body: str, csrf: str, app: bool = False) -> str:
-    nav = "".join(f'<li><a href="{h}"{CUR_PAGE if h == active else ""}>{esc(t)}</a></li>'
+    n_alerts = sum(1 for a in observe.alerts(v) if not a.get("resolved"))
+    badge = f' <span class="count" aria-label="{n_alerts} open">{n_alerts}</span>' if n_alerts else ""
+    nav = "".join(f'<li><a href="{h}"{CUR_PAGE if h == active else ""}>{esc(t)}{badge if h == "/alerts" else ""}</a></li>'
                   for h, t in (APP_NAV if app else NAV))
     name = v.charter.get("name") or (v.info.get("genesis") or {}).get("entity") or "entity"
     halt_line = ('<p class="valve"><a class="halt" href="/halt">Halt this entity</a></p>'
@@ -197,10 +205,17 @@ def page_overview(v: View, q) -> tuple[str, str]:
                  + card("Halts", v.chain.count("halt"))
                  + card("Proposals waiting", len(pending))
                  + card("Open commitments", len(soul.open_commitments(v.chain))) + "</div>")
+    open_alerts = [a for a in observe.alerts(v) if not a.get("resolved")]
+    parts.append("<h3>Needs your attention</h3>" + observe.alert_rows(open_alerts[:5])
+                 + (f'<p class="note"><a href="/alerts">All {len(open_alerts)} open alerts</a></p>'
+                    if len(open_alerts) > 5 else ""))
+    parts.append('<h3>How the reviews have gone</h3><p class="hint">Each bar is the turns in that period, by '
+                 'the review\'s verdict. More red or amber over time is worth a look.</p>' + observe.trend_chart(v))
     parts.append("<h3>Identity</h3>" + kv([
         ("Entity", esc(g.get("entity"))), ("DRI", esc(g.get("dri"))), ("Born", esc(g.get("born_at"))),
         ("Mode", esc(v.charter.get("mode", "observe"))),
         ("Models", esc(", ".join(f"{m['name']} ({m.get('role', 'both')})" for m in v.charter.get("models", [])))),
+        ("Review token limit", observe.review_limits(v)),
         ("Statement", esc(g.get("statement")))]))
     parts.append("<h3>Gate checks</h3>" + table(["Check", "Result", "Detail"], [
         [esc(c.name), '<span class="tag grant">pass</span>' if c.ok else
@@ -292,6 +307,7 @@ def page_turn(v: View, seq: int) -> tuple[str, str]:
     if props:
         body += "<h3>Proposals from this turn</h3>" + table(["Block", "Action", "Why"], [
             [esc(x.seq), esc(x.payload.get("action")), esc(x.payload.get("why"))] for x in props])
+    body += observe.turn_depth(p)
     body += f'<p class="note"><a href="/block/{b.seq}">The signed block</a></p>'
     return f"Turn {b.seq}", body
 
@@ -533,7 +549,8 @@ class Handler(BaseHTTPRequestHandler):
                                   {"Content-Disposition": 'attachment; filename="principal.json"'})
             routes = {"/": page_overview, "/turns": page_turns, "/governance": page_governance,
                       "/memory": page_memory, "/proposals": page_proposals, "/chain": page_chain,
-                      "/export": page_export}
+                      "/export": page_export, "/alerts": observe.page_alerts,
+                      "/activity": observe.page_activity, "/glossary": observe.page_glossary}
             active = p
             extra = self.app_page(v, p, q)
             if extra:

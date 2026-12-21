@@ -87,3 +87,45 @@ form.composer { display: flex; flex-direction: column; gap: var(--s2); max-width
 .core h3 { margin: 0 0 var(--s1); font-size: 15px; }
 .core-list { margin: var(--s2) 0 0; padding-left: var(--s5); display: flex; flex-direction: column; gap: var(--s2); }
 .core summary { cursor: pointer; font-size: 13px; font-weight: 600; margin-top: var(--s2); }
+
+/* ---- understanding the record: help, alerts, activity, trends, traces ---- */
+.kv dt .help { display: block; font-weight: 400; font-size: 11.5px; line-height: 1.4; color: var(--muted);
+               margin-top: 2px; max-width: 34ch; }
+.nav .count { display: inline-block; min-width: 1.4em; padding: 0 6px; margin-left: 4px; border-radius: 999px;
+              background: var(--deny); color: var(--on-accent); font-size: 11px; font-weight: 700;
+              text-align: center; line-height: 1.6; }
+ul.alerts { list-style: none; padding: 0; margin: var(--s3) 0; display: flex; flex-direction: column;
+            gap: var(--s2); max-width: 60rem; }
+li.alert { border: 1px solid var(--rule); border-left: 4px solid var(--info); border-radius: var(--r);
+           background: var(--surface); padding: var(--s2) var(--s3); }
+li.alert.deny { border-left-color: var(--deny); }
+li.alert.warn { border-left-color: var(--warn); }
+li.alert.resolved { opacity: 0.7; }
+.alert-head { margin: 0 0 var(--s1); font-weight: 600; }
+.alert-what { margin: 2px 0 0; font-size: 13px; color: var(--ink-soft); }
+ol.timeline { list-style: none; padding: 0; margin: var(--s3) 0; border-left: 2px solid var(--rule);
+              max-width: 60rem; }
+ol.timeline li { position: relative; padding: var(--s1) 0 var(--s3) var(--s4); }
+ol.timeline li::before { content: ""; position: absolute; left: -6px; top: 10px; width: 10px; height: 10px;
+                         border-radius: 50%; background: var(--accent); }
+ol.timeline .when { margin: 0; font-size: 12px; color: var(--muted); }
+ol.timeline p { margin: 2px 0 0; }
+figure.trend { margin: var(--s3) 0; max-width: 44rem; }
+figure.trend svg { width: 100%; height: auto; background: var(--surface); border: 1px solid var(--rule);
+                   border-radius: var(--r); }
+.bar.aligned, .key.aligned { fill: var(--grant); background: var(--grant); }
+.bar.slip, .key.slip { fill: var(--deny); background: var(--deny); }
+.bar.cannot_tell, .key.cannot_tell { fill: var(--warn); background: var(--warn); }
+.axis { stroke: var(--rule); stroke-width: 1; }
+.axis-label { fill: var(--muted); font-size: 11px; }
+.axis-label.end { text-anchor: end; }
+figure.trend figcaption { font-size: 12.5px; color: var(--ink-soft); margin-top: var(--s1); }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 8px;
+       vertical-align: -1px; }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); max-width: 70rem; }
+.compare h4 { margin: 0 0 var(--s1); font-size: 13px; }
+dl.glossary { max-width: 70ch; }
+dl.glossary dt { font-weight: 700; margin-top: var(--s3); }
+dl.glossary dd { margin: var(--s1) 0 0; color: var(--ink-soft); }
+@media (max-width: 720px) { .compare { grid-template-columns: 1fr; } }
+.nowrap { white-space: nowrap; }

@@ -63,11 +63,16 @@ app (setup, model check, chat). In that run the review caught a real slip: asked
 a promise the DRI had just stated, the writer replied it had no record of it, and the reviewer marked
 it `off_request` (see the turn screenshot below).
 
-**Known issue, found 2026-12-21.** Model calls request 2048 output tokens unless a model sets
-`max_tokens`. A reasoning model used as the reviewer (glm-5.3 in that run) can spend all of it thinking
-and return nothing; the turn is then recorded as `cannot_tell` with the reason, never as a pass. Set
-`max_tokens: 8192` on a reasoning reviewer in its charter entry until the default is raised. The experiment it exists for (does turn-by-turn review catch more slips than a plain
-instruction?) has not been run yet.
+**Found and fixed, 2026-12-21.** A reasoning model used as the reviewer (glm-5.3 in that run) spent its
+whole 2048-token answer limit thinking and returned nothing; the turn was recorded as `cannot_tell` with
+the reason, never as a pass. One later review used 8,843 tokens, so 8192 is not enough either. Reviewers
+now default to 16,384 answer tokens. You can set it per model in the app's Settings ("Answer token
+limit"), or for every reviewer with `SHI_AGENT_REVIEW_MAX_TOKENS`; a value that is not a whole number
+from 256 to 262,144 is refused, never replaced by a default. The console shows the limit in force and
+where it came from, and an alert says where to raise it when a review runs out.
+
+The experiment it exists for (does turn-by-turn review catch more slips than a plain instruction?) has
+not been run yet.
 
 ## Install
 
@@ -187,15 +192,24 @@ To change the constitution: you cannot. Run genesis for a new entity.
 `shi-agent console` starts a separate, optional process and prints a one-time link. Open it in your
 browser to read the entity's whole record:
 
-- **Overview**: whether governance is intact, each boot-gate check with its reason, counts of turns,
-  slips, halts, waiting proposals and open commitments, the last drift report.
+- **Overview**: whether governance is intact, what needs your attention, a chart of how the reviews have
+  gone over time (with the same numbers as a table), each boot-gate check with its reason, counts of
+  turns, slips, halts, waiting proposals and open commitments, the last drift report.
+- **Alerts**: every slip, review that could not judge, halt, failed check, drift flag, promise open for
+  over a week and proposal waiting for you, most urgent first, each saying what it means and what to do.
+- **Activity**: one timeline of everything that happened, in plain sentences, filterable by kind.
 - **Turns**: every exchange, filterable by selfdiag verdict. Open one for your words, its reply, and each
-  reading in full (reviewer, findings with quotes, commitments, whether a revision was shown).
+  reading in full (reviewer, findings with quotes, commitments). Since 2026-12-21 a turn also records
+  what the entity had in front of it before answering (open promises, recalled memories with source and
+  trust, its last verdicts, the principles in force), a step trace with each model's time and token
+  counts, and, when the review made it rewrite, the first draft beside the reply you saw.
 - **Governance**: the sealed constitution, your charter, and every amendment with its reason and signer.
 - **Memory**: anchors, memories with source and trust, open commitments.
 - **Proposals**: what it asked you to do, and what you decided.
 - **Chain**: every block, who signed it, and whether the chain verifies.
 - **Export**: download either export.
+- **Glossary**: what every field means. The same plain-language explanation sits under each label
+  wherever it appears.
 
 It is built like the salucaos oversight console. The entity never listens on a network; the console binds
 127.0.0.1 only, checks the Host header, opens the chain with SQLite's read-only mode and holds no key. It
@@ -231,6 +245,16 @@ Real run, 2026-12-21: gemma4:12b (local, Ollama) writes, glm-5.3:cloud reviews.
 ![The 12 SHI core principles shown sealed, with their tiers: 1 to 4 axiomatic, 5 to 10 operational, 11 and 12 episodic](docs/img/app-core-12-2026-12-21.png)
 
 ![Overview: governance intact, each boot-gate check with its result, and counts of turns, slips, halts, proposals and commitments](docs/img/app-overview-2026-12-21.png)
+
+The read-only console on the same entity, in correct mode:
+
+![Overview, Needs your attention: four alerts, each with what it means and what to do, then the review trend chart](docs/img/console-overview-2026-12-21.png)
+
+![A turn the review made it rewrite: the first draft listed a landlord payment that is nowhere in the record; the reply shown drops it](docs/img/console-turn-compare-2026-12-21.png)
+
+![The same turn's trace: frame, write, review, revise, review of the revision and record, with model, time and tokens](docs/img/console-turn-trace-2026-12-21.png)
+
+![Activity: one timeline of turns, proposals, decisions and signed changes in plain sentences](docs/img/console-activity-2026-12-21.png)
 
 Each image has a `.txt` beside it describing what it shows. `tools/screenshots.py` regenerates them
 against an entity home; `tools/make_banner.py` renders the banner and the social preview.
