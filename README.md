@@ -35,7 +35,7 @@ pip install -e .[test]
 ## Quickstart: the app
 
 ```
-shi-agent            # or double-click the shi-agent-app launcher pip installs
+shi-agent            # or double-click the shi-agent-app launcher that installing adds
 ```
 
 Your browser opens on this computer only (127.0.0.1). The first time, it asks:
