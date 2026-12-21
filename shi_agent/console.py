@@ -28,10 +28,10 @@ from urllib.parse import parse_qs, urlparse
 
 from . import constitution, export as export_mod, soul
 from .chain import Chain
-from .home import HALT_REQUEST, gate_report
+from .home import HALT_REQUEST, PRECEDENCE, gate_report
 
 STATIC = Path(__file__).resolve().parent / "static"
-STATIC_FILES = {"saluca-palette.css", "console.css", "shi-agent.css"}
+STATIC_FILES = {"saluca-palette.css", "console.css", "shi-agent.css", "shi-agent.js"}
 PAGE = 50
 COOKIE = "shi_console"
 HEADERS = {
@@ -112,9 +112,12 @@ class View:
         return all(c.ok is True for c in self.checks)
 
 
-def shell(v: View, active: str, title: str, body: str, csrf: str) -> str:
+APP_NAV = [("/chat", "Chat"), *NAV, ("/settings", "Settings")]
+
+
+def shell(v: View, active: str, title: str, body: str, csrf: str, app: bool = False) -> str:
     nav = "".join(f'<li><a href="{h}"{CUR_PAGE if h == active else ""}>{esc(t)}</a></li>'
-                  for h, t in NAV)
+                  for h, t in (APP_NAV if app else NAV))
     name = v.charter.get("name") or (v.info.get("genesis") or {}).get("entity") or "entity"
     halt_line = ('<p class="valve"><a class="halt" href="/halt">Halt this entity</a></p>'
                  if not v.info.get("halt_requested") else '<p class="valve">Halt requested; it takes effect '
@@ -126,10 +129,11 @@ def shell(v: View, active: str, title: str, body: str, csrf: str) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="robots" content="noindex, nofollow">
-<title>{esc(title)} - {esc(name)} - shi-agent console</title>
+<title>{esc(title)} - {esc(name)} - shi-agent{"" if app else " console"}</title>
 <link rel="stylesheet" href="/static/saluca-palette.css">
 <link rel="stylesheet" href="/static/console.css">
 <link rel="stylesheet" href="/static/shi-agent.css">
+{'<script src="/static/shi-agent.js" defer></script>' if app else ""}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -139,18 +143,28 @@ def shell(v: View, active: str, title: str, body: str, csrf: str) -> str:
   <ul class="nav">{nav}</ul>
   <div class="sidefoot">
     <p>DRI <strong>{esc(v.charter.get('dri'))}</strong></p>
-    <p>Read only. This console holds no key and cannot write the record.</p>
+    {APP_FOOT.format(csrf=esc(csrf)) if app else CONSOLE_FOOT}
     {halt_line}
   </div>
 </nav>
 <main class="content" id="main">
 {body}
-<footer class="foot"><p>The entity runs in a separate process and never listens on a network. This console
-is optional: stop it and the entity is unchanged. Home: <span class="mono">{esc(v.home)}</span></p></footer>
+<footer class="foot"><p>{APP_FOOTER if app else CONSOLE_FOOTER} Home: <span class="mono">{esc(v.home)}</span></p></footer>
 </main>
 </div>
 </body>
 </html>"""
+
+
+CONSOLE_FOOT = "<p>Read only. This console holds no key and cannot write the record.</p>"
+APP_FOOT = ('<p>Signing needs your passphrase each time. This app never stores it.</p>'
+            '<p><a href="/entities">Switch entity</a></p>'
+            '<form method="post" action="/quit"><input type="hidden" name="csrf" value="{csrf}">'
+            '<button class="btn small" type="submit">Close the app</button></form>')
+CONSOLE_FOOTER = ("The entity runs in a separate process and never listens on a network. This console is optional: "
+                  "stop it and the entity is unchanged.")
+APP_FOOTER = ("Runs on this computer only (127.0.0.1). Close it and the entity is unchanged; the command line "
+              "still works without it.")
 
 
 # --------------------------------------------------------------------------- pages
@@ -292,9 +306,10 @@ def page_governance(v: View, q) -> tuple[str, str]:
         ("Who can amend it", "No one. The sealing key's private half was dropped at genesis.")])
     body += table(["#", "Principle", "Tier", "Statement"], [
         [esc(n), esc(name), esc(tier), esc(stmt)] for n, name, _c, tier, stmt in constitution.PRINCIPLES])
-    body += "<h3>Charter (set by the DRI)</h3>" + kv([
+    body += f'<p class="note">{esc(PRECEDENCE)}</p>'
+    body += "<h3>Charter (the DRI's additions)</h3>" + kv([
         ("Mode", esc(v.charter.get("mode", "observe"))),
-        ("Principles", "<br>".join(f"C{i + 1}. {esc(p)}" for i, p in enumerate(v.charter.get("principles", [])))
+        ("Added principles", "<br>".join(f"C{i + 1}. {esc(p)}" for i, p in enumerate(v.charter.get("principles", [])))
          or "none"),
         ("Models", "<br>".join(esc(f"{m['name']}: {m['model']} at {m['base_url']} ({m.get('role', 'both')})")
                                for m in v.charter.get("models", [])))])
@@ -449,7 +464,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
-        for k, v in {**HEADERS, **(extra or {})}.items():
+        for k, v in {**HEADERS, "Content-Security-Policy": self.CSP, **(extra or {})}.items():
             self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
@@ -478,16 +493,30 @@ class Handler(BaseHTTPRequestHandler):
             return False
         return True
 
+    APP = False
+    CSP = HEADERS["Content-Security-Policy"]
+
+    def before_view(self, p, q) -> bool:
+        """A hook for the app: handle a request that needs no entity view. True if handled."""
+        return False
+
+    def app_page(self, v, p, q):
+        """A hook for the app: (title, body, active) for a page the console does not have, or None."""
+        return None
+
     def do_GET(self):
         url = urlparse(self.path)
         if url.path.startswith("/static/"):
             name = url.path.rsplit("/", 1)[-1]
             if name in STATIC_FILES and self._host_ok():
-                return self._send(200, (STATIC / name).read_bytes(), "text/css; charset=utf-8")
+                ctype = "text/javascript; charset=utf-8" if name.endswith(".js") else "text/css; charset=utf-8"
+                return self._send(200, (STATIC / name).read_bytes(), ctype)
             return self._send(404, b"", "text/plain; charset=utf-8")
         if not self._gate(url):
             return
         q = parse_qs(url.query)
+        if self.before_view(url.path.rstrip("/") or "/", q):
+            return
         try:
             v = View(self.server.home)
         except Exception as exc:
@@ -506,7 +535,10 @@ class Handler(BaseHTTPRequestHandler):
                       "/memory": page_memory, "/proposals": page_proposals, "/chain": page_chain,
                       "/export": page_export}
             active = p
-            if p in routes:
+            extra = self.app_page(v, p, q)
+            if extra:
+                title, body, active = extra
+            elif p in routes:
                 title, body = routes[p](v, q)
             elif p.startswith("/turn/") and p[6:].isdigit():
                 title, body = page_turn(v, int(p[6:]))
@@ -518,7 +550,7 @@ class Handler(BaseHTTPRequestHandler):
                 title, body = page_halt(v, self.server.token)
             else:
                 return self._send(404, b"not found", "text/plain; charset=utf-8")
-            self._send(200, shell(v, active, title, body, self.server.token).encode("utf-8"))
+            self._send(200, shell(v, active, title, body, self.server.token, self.APP).encode("utf-8"))
         finally:
             v.close()
 

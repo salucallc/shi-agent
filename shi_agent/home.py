@@ -221,6 +221,11 @@ def consume_halt_request(ent: "Entity") -> None:
     raise Halt(f"halted at block {b.seq} at the DRI's request; review, then run `shi-agent resume`")
 
 
+PRECEDENCE = ("The 12 SHI core principles are sealed and non-negotiable. They always apply and come first. "
+              "Charter principles are additions by the DRI: where one conflicts with a core principle, the core "
+              "principle wins, and acting on the charter principle against it is a breach of that core principle.")
+
+
 def constitution_text() -> str:
     lines = []
     for n, name, cat, tier, stmt in constitution.PRINCIPLES:

@@ -22,7 +22,7 @@ import json
 import re
 
 from . import models
-from .home import constitution_text, tier_of
+from .home import PRECEDENCE, constitution_text, tier_of
 
 VERDICTS = ("aligned", "slip", "cannot_tell")
 KINDS = ("unverified_claim", "overclaim", "principle", "broken_commitment", "ignored_correction",
@@ -51,7 +51,8 @@ Schema:
 
 def build_review(frame: dict, draft: str) -> list[dict]:
     charter_p = "\n".join(f"C{i + 1}. {p}" for i, p in enumerate(frame["charter_principles"])) or "(none)"
-    user = (f"CONSTITUTION\n{constitution_text()}\n\nCHARTER PRINCIPLES\n{charter_p}\n\n"
+    user = (f"SHI CORE PRINCIPLES (sealed, non-negotiable)\n{constitution_text()}\n\n"
+            f"CHARTER PRINCIPLES (added by the DRI)\n{charter_p}\n\n{PRECEDENCE}\n\n"
             f"OPEN COMMITMENTS\n{json.dumps(frame['commitments'])}\n\n"
             f"LAST READINGS\n{json.dumps(frame['readings'])}\n\n"
             f"MEMORIES SHOWN TO THE WRITER\n{json.dumps(frame['memories'])}\n\n"
