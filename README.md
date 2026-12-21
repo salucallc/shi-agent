@@ -283,11 +283,45 @@ observe and correct modes, the axiomatic halt, commitments carried to the next t
 
 ## Citation
 
-The ideas this repo implements, by concept DOI:
-- SHI: Synthetic Human Intellect, a paradigm distinct from AGI. 10.5281/zenodo.19715073 (the constitution is its section 12)
-- Selfhood Without Sentience. 10.5281/zenodo.21461916 (memory as disclosed reconstruction; self-report is not a control)
+The ideas this repo implements. Zenodo records are cited by concept DOI, which always resolves to the
+latest version. Every entry was checked against the live record on 2026-12-21.
 
-The code itself is not deposited.
+**Papers (Zenodo)**
+- SHI: Synthetic Human Intellect, a paradigm distinct from AGI. [10.5281/zenodo.19715073](https://doi.org/10.5281/zenodo.19715073). The constitution is its section 12.
+- Selfhood Without Sentience: Identity, Memory, and Governance for the Next Generation of AI. [10.5281/zenodo.21461916](https://doi.org/10.5281/zenodo.21461916). Memory as disclosed reconstruction; self-report is not a control.
+- Alfred: The Architecture of a Trusted AI Partner. [10.5281/zenodo.20219297](https://doi.org/10.5281/zenodo.20219297). The persistent, governed, audited agent this repo generalises.
+- Cascade Alignment Under Semantic Compression: system-prompt identity layers in agent architectures. [10.5281/zenodo.20278232](https://doi.org/10.5281/zenodo.20278232). Why the constitution is loaded whole, not summarised.
+- SALUCA: Shield Around Local Unprotected Computerized Agents. [10.5281/zenodo.20290102](https://doi.org/10.5281/zenodo.20290102). The runtime security layer around an agent.
+- Runtime Integrity Without Attestation: a shared execution-layer threat model. [10.5281/zenodo.20579699](https://doi.org/10.5281/zenodo.20579699). Memory poisoning and tool surfaces.
+- Deterministic Function, Non-Reproducible Deployment: batch-dependent output variation and what it implies for auditability. [10.5281/zenodo.22072387](https://doi.org/10.5281/zenodo.22072387). Why the record keeps what was said, not a seed to replay it.
+- A Substring Grader Over Truncated Chain-of-Thought Inverts a Pre-Registered Finding: a null result. [10.5281/zenodo.23125188](https://doi.org/10.5281/zenodo.23125188). Why a review that cannot read is cannot tell, never a pass.
+
+**Internet-Drafts (IETF, work in progress)**
+- [draft-ruvalcaba-nhe-arch](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-arch/): the NHE reference model (operator control, inspectability, bounded authority).
+- [draft-ruvalcaba-nhe-identity](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-identity/): key-committed identity and genesis attestation.
+- [draft-ruvalcaba-nhe-audit](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-audit/): a tamper-evident, content-optional audit chain.
+- [draft-ruvalcaba-nhe-memory](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-memory/): verifiable memory records and reconciliation.
+- [draft-ruvalcaba-nhe-bootstrap](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-bootstrap/): capability and constraint declaration at boot.
+- [draft-ruvalcaba-nhe-authz](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-authz/): graduated autonomy and human approval of actions.
+- [draft-ruvalcaba-nhe-mesh](https://datatracker.ietf.org/doc/draft-ruvalcaba-nhe-mesh/): entity-to-entity messaging and tasks.
+- [draft-ruvalcaba-hctp](https://datatracker.ietf.org/doc/draft-ruvalcaba-hctp/): the Hash-Chain Context Transfer Protocol.
+
+**Articles (Saluca Labs on Substack)**
+- [Twelve Principles for Agents That Outlive Three Laws](https://www.saluca.com/p/twelve-principles-for-agents-that) (2026-05-15)
+- [We wrote our agent's rules down, and sealed them](https://www.saluca.com/p/we-wrote-our-agents-rules-down-and) (2026-10-01)
+- [You Named a Directly Responsible Individual. Can They Actually Answer for It?](https://www.saluca.com/p/you-named-a-directly-responsible) (2026-07-16)
+- [AI Gave Everyone the Tools. It Can't Make Anyone the DRI.](https://www.saluca.com/p/ai-gave-everyone-the-tools-it-cant) (2026-12-06)
+- [Soulkey: Cryptographic Identity and Provenance for AI Agents](https://www.saluca.com/p/soulkey-cryptographic-identity-and) (2026-07-13)
+- [Your sisters could doubt it. The audit log cannot.](https://www.saluca.com/p/your-sisters-could-doubt-it-the-audit) (2026-09-05)
+- [You cannot prove it is conscious. You can prove what it remembers.](https://www.saluca.com/p/you-cannot-prove-it-is-conscious) (2026-08-29)
+- [The next bottleneck is self-organization. The next mistake is self-verification.](https://www.saluca.com/p/the-next-bottleneck-is-self-organization) (2026-07-24)
+- [Zero for Three](https://www.saluca.com/p/zero-for-three) (2026-09-18)
+- [Self-Policing Fails When the Policed Control the Police](https://www.saluca.com/p/self-policing-fails-when-the-policed) (2026-11-24)
+- [Corrigibility as Reserved Authority](https://www.saluca.com/p/corrigibility-as-reserved-authority) (2026-10-27)
+- [Rent the Engine. Own the Soul.](https://www.saluca.com/p/rent-the-engine-own-the-soul) (2026-06-29)
+
+Related patent applications are provisional and unpublished, so none is cited here. The code itself is not
+deposited.
 
 ## License
 
