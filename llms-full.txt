@@ -548,7 +548,7 @@ the test that proves it.
 | C46 | The plan is signed into the chain, and the model call gets its NHE audit entry | README.md | shipped | shi_agent/hostwatch.py::make_plan | shi_agent/cli.py: hostwatch.make_plan( | tests/test_hostwatch.py::test_plan_is_signed_and_its_model_call_audited | |
 | C47 | A reading that cannot be taken counts as "cannot tell", which is never fine | README.md | shipped | shi_agent/hostwatch.py::level | shi_agent/hostwatch.py: lv = level( | tests/test_hostwatch.py::test_unreadable_metric_is_never_ok | also test_levels_and_cannot_tell |
 | C48 | A critical or unreadable reading that lasts three heartbeats is signed into the chain, at most once per metric every 15 minutes | README.md | shipped | shi_agent/hostwatch.py::beat | shi_agent/cli.py: hostwatch.beat( | tests/test_hostwatch.py::test_sustained_crit_is_signed_once_per_cooldown | also test_cooldown_expires |
-| C49 | When the host itself changes, the entity assesses it again. A probe that fails for a moment does not count as a change | README.md | shipped | shi_agent/hostwatch.py::beat | shi_agent/cli.py: hostwatch.beat( | tests/test_hostwatch.py::test_host_change_makes_it_assess_again | also test_failed_probe_is_not_a_host_change |
+| C49 | A probe that fails for a moment does not count as a change | README.md | shipped | shi_agent/hostwatch.py::beat | shi_agent/cli.py: hostwatch.beat( | tests/test_hostwatch.py::test_host_change_makes_it_assess_again | also test_failed_probe_is_not_a_host_change |
 | C50 | something far outside normal is flagged even under the thresholds | README.md | shipped | shi_agent/hostwatch.py::anomalous | shi_agent/hostwatch.py: anomalous( | tests/test_hostwatch.py::test_baseline_needs_enough_samples_and_flags_far_readings | |
 
 
