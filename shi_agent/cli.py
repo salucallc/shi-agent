@@ -8,6 +8,7 @@ import getpass
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 from . import agent, dri, dream as dream_mod, genesis as gen_mod, soul
@@ -70,6 +71,13 @@ def main(argv=None):
                     help="status: verify; enroll: DRI, give an older entity its NHE identity; "
                          "revoke: DRI, terminate the identity (irreversible); hctp: the conversation's HCTP root")
     nh.add_argument("--reason", default="")
+    hw = sp.add_parser("host", help="the host the entity runs on: fingerprint, the metrics it watches, heartbeat")
+    hw.add_argument("what", choices=["fingerprint", "plan", "beat", "watch", "status"],
+                    help="fingerprint: what this host is; plan: have the entity's model choose what to watch "
+                         "(signed); beat: one heartbeat; watch: heartbeats at the plan's interval; "
+                         "status: the last heartbeat")
+    hw.add_argument("--floor-only", action="store_true", help="plan: skip the model, watch the floor only")
+    hw.add_argument("--count", type=int, default=0, help="watch: stop after this many heartbeats (0: run on)")
     a = ap.parse_args(argv)
     if a.cmd in (None, "app"):
         from .app import serve as serve_app
@@ -126,6 +134,19 @@ def main(argv=None):
                     print(json.dumps({"blocks": len(speak.hctp_turns(ch)), "root": speak.hctp_root(ch)}, indent=2))
                 finally:
                     ch.close()
+        elif a.cmd == "host" and a.what in ("fingerprint", "status"):
+            from . import hostwatch
+            from .home import load_charter
+            if a.what == "fingerprint":
+                ch = load_charter(home / "charter.yaml") if (home / "charter.yaml").exists() else None
+                fp = hostwatch.fingerprint(ch)
+                print(json.dumps({"fingerprint": fp, "hash": hostwatch.fingerprint_hash(fp),
+                                  "catalogue": [m.doc() for m in hostwatch.catalogue(fp).values()]}, indent=2))
+            else:
+                hb = hostwatch.read_heartbeat(home)
+                if hb is None:
+                    sys.exit("no heartbeat yet: run `shi-agent host beat`")
+                print(json.dumps(hb, indent=2))
         elif a.cmd in ("amend", "approve", "deny", "resume", "remember"):
             p = _pass()
             if a.cmd == "amend":
@@ -148,6 +169,24 @@ def main(argv=None):
                                   "turns": len(ent.chain.blocks(kind="turn")),
                                   "open_commitments": soul.open_commitments(ent.chain),
                                   "born": ent.genesis["born_at"]}, indent=2))
+            elif a.cmd == "host":
+                from . import hostwatch
+                if a.what == "plan":
+                    seq, plan = hostwatch.make_plan(ent, floor_only=a.floor_only)
+                    print(json.dumps({"block": seq, "source": plan["source"], "refused": plan["refused"],
+                                      "model": plan["model"], "summary": plan["summary"],
+                                      "interval_s": plan["interval_s"], "metrics": plan["metrics"]}, indent=2))
+                else:
+                    n = 0
+                    while True:
+                        hb = hostwatch.beat(ent)
+                        n += 1
+                        bad = {k: v["level"] for k, v in hb["metrics"].items() if v["level"] != "ok"}
+                        print(json.dumps({"ts": hb["ts"], "status": hb["status"], "not_ok": bad,
+                                          "alerted": hb["alerted"], "replanned": hb["replanned"]}), flush=True)
+                        if a.what == "beat" or (a.count and n >= a.count):
+                            break
+                        time.sleep(hb["interval_s"] or hostwatch.INTERVAL_DEFAULT)
             elif a.cmd == "dream":
                 print(json.dumps(dream_mod.dream(ent), indent=2))
             elif a.cmd == "proposals":

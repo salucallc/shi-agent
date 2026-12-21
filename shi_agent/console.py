@@ -47,7 +47,7 @@ CUR_PAGE = ' aria-current="page"'
 CUR = ' aria-current="true"'
 NAV = [("/", "Overview"), ("/alerts", "Alerts"), ("/activity", "Activity"), ("/turns", "Turns"), ("/governance", "Governance"), ("/memory", "Memory"),
        ("/proposals", "Proposals"), ("/chain", "Chain"), ("/export", "Export"),
-       ("/nhe", "Standards"), ("/glossary", "Glossary")]
+       ("/nhe", "Standards"), ("/host", "Host"), ("/glossary", "Glossary")]
 
 
 def esc(v) -> str:
@@ -396,6 +396,70 @@ def page_nhe(v: View, q) -> tuple[str, str]:
     return "Standards", body
 
 
+LEVEL_TAGS = {"ok": ("grant", "ok"), "warn": ("warn", "look"), "crit": ("deny", "critical"),
+              "cannot_tell": ("deny", "cannot tell")}
+
+
+def page_host(v: View, q) -> tuple[str, str]:
+    from . import hostwatch
+    body = ('<header><h2>Host</h2><p class="lede">The machine this entity runs on, what its model chose to '
+            'watch there and why, and the last heartbeat.</p></header>')
+    cp = hostwatch.current_plan(v.chain)
+    if cp is None:
+        return "Host", body + verdict_box("fail", "No host plan yet", "Run `shi-agent host plan`: the entity "
+                                          "fingerprints this host and its model chooses what to watch.")
+    seq, plan = cp
+    fp = plan.get("fingerprint") or {}
+    hb = hostwatch.read_heartbeat(v.home)
+
+    def tag(lv):
+        c, w = LEVEL_TAGS.get(lv, ("deny", "cannot tell"))
+        return f'<span class="tag {c}">{esc(w)}</span>'
+    if hb is None:
+        body += verdict_box("fail", "No heartbeat yet", "Run `shi-agent host beat`, or `host watch` to keep it "
+                            "beating.")
+    else:
+        word = {"ok": "All watched metrics are within their thresholds", "warn": "Something needs a look",
+                "crit": "A critical threshold is crossed", "cannot_tell": "Something could not be read"}
+        body += verdict_box("pass" if hb["status"] == "ok" else "fail", word.get(hb["status"], "Cannot tell"),
+                            f"Last heartbeat {esc(when(hb['ts']))}, plan block {esc(hb['plan'])}.")
+    gpus = ", ".join(g["name"] for g in fp.get("gpus") or []) or "none"
+    body += "<h3>This host</h3>" + kv([
+        ("System", esc(f"{fp.get('os')} {fp.get('kernel')} {fp.get('arch')}" + (" (WSL)" if fp.get("wsl") else "")
+                       + (" in a container" if fp.get("container") else ""))),
+        ("CPUs and memory", esc(f"{fp.get('cpu_count')} CPUs, {round((fp.get('mem_total_mib') or 0) / 1024)} GiB")),
+        ("GPUs", esc(gpus)),
+        ("Disks", esc(", ".join(f"{d['mount']} {d['total_gib']} GiB" for d in fp.get("disks") or []) or "none")),
+        ("Model endpoints", esc(", ".join(f"{e['name']} ({'local' if e['local'] else 'remote'})"
+                                          for e in fp.get("endpoints") or []) or "none")),
+        ("Could not tell", esc(", ".join(fp.get("unknown") or []) or "nothing")),
+        ("Fingerprint", f'<span class="hash">{esc(plan.get("fingerprint_hash"))}</span>')])
+    chosen = {"model": f"chosen by {plan.get('model')}", "floor": "the floor only"}.get(plan.get("source"), "")
+    body += f"<h3>What it watches</h3><p>{esc(plan.get('summary') or '')}</p>"
+    if plan.get("refused"):
+        body += f'<p class="note">The floor is in use: {esc(plan["refused"])}.</p>'
+    body += f'<p class="note">Plan block {esc(seq)}, {esc(chosen)}, a heartbeat every {esc(plan.get("interval_s"))} s.</p>'
+    metrics = (hb or {}).get("metrics") or {}
+    rows = []
+    for m in plan["metrics"]:
+        st = metrics.get(m["id"]) or {}
+        b = st.get("baseline")
+        rows.append([f'<span class="nowrap mono">{esc(m["id"])}</span>', esc(st.get("value", "")),
+                     tag(st["level"]) if st else "", esc(m["warn"]), esc(m["crit"]),
+                     esc(f"{b['p50']} typical, {b['p95']} high" if b else "learning"),
+                     esc(m["why"]), esc(m["source"])])
+    body += table(["Metric", "Now", "State", "Warn", "Critical", "Usual here", "Why", "From"], rows)
+    alerts = v.chain.blocks(kind="host_alert", limit=20, newest_first=True)
+    if alerts:
+        body += "<h3>Signed host alerts</h3>" + table(["Block", "When", "Metric", "State", "Value"], [
+            [esc(b.seq), esc(when(b.ts)), esc(b.payload.get("metric")), tag(b.payload.get("level", "crit")),
+             esc(b.payload.get("value"))] for b in alerts])
+    body += ('<p class="note">The floor (CPU, memory, disks, GPU memory, temperature and power, battery, '
+             'endpoint reachability) is always watched and its thresholds cannot be loosened; the model can '
+             'add metrics and tighten thresholds. A metric that cannot be read counts as not ok.</p>')
+    return "Host", body
+
+
 def page_memory(v: View, q) -> tuple[str, str]:
     body = ('<header><h2>Memory</h2><p class="lede">What the entity holds about itself and about you, each '
             'with its source and trust. Its conversation memory is the turns themselves.</p></header>')
@@ -606,7 +670,7 @@ class Handler(BaseHTTPRequestHandler):
                       "/memory": page_memory, "/proposals": page_proposals, "/chain": page_chain,
                       "/export": page_export, "/alerts": observe.page_alerts,
                       "/activity": observe.page_activity, "/glossary": observe.page_glossary,
-                      "/nhe": page_nhe}
+                      "/nhe": page_nhe, "/host": page_host}
             active = p
             extra = self.app_page(v, p, q)
             if extra:

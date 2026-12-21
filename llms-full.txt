@@ -143,6 +143,10 @@ writes, the other reviews.
 | `verify-audit FILE` | anyone | check an audit record without the entity or its content |
 | `app` (or no command) | DRI | the full app in your browser (see Quickstart) |
 | `console [--port N]` | anyone | the read-only audit console, for an observer (see below) |
+| `host fingerprint` | anyone | what this host is, and the metrics that can be collected on it |
+| `host plan [--floor-only]` | DRI's entity | the entity's model chooses what to watch on this host (signed) |
+| `host beat`, `host watch [--count N]` | DRI's entity | one heartbeat, or heartbeats at the plan's interval |
+| `host status` | anyone | the last heartbeat |
 
 `--home DIR` or `--entity NAME` picks the entity. `SHI_AGENT_DRI_PASSPHRASE` supplies the passphrase
 non-interactively (for scripts and tests).
@@ -182,6 +186,7 @@ The entity has no tools. When something should be done it writes a proposal, whi
 | selfdiag | The turn-by-turn review | `shi_agent/selfdiag.py` |
 | DRI acts | amend, approve, deny, resume, remember; each signed with the DRI's passphrase-protected key | `shi_agent/dri.py` |
 | NHE binding | The entity's NHE identity, manifest, audit, memory, authorization and HCTP continuity, built on the draft implementations in `shi_agent/nhe/` | `shi_agent/speak.py` |
+| Host watch | Fingerprints the host, has the entity's model choose what to watch there and why, and keeps a heartbeat against the plan's thresholds and the host's own baseline | `shi_agent/hostwatch.py` |
 | Dream | The slow loop: the reading mix now against earlier, recurring findings, open commitments, undecided proposals. Records its report, changes nothing | `shi_agent/dream.py` |
 
 ### The entity's home
@@ -218,6 +223,35 @@ every start. The console's Standards page shows the same checks in plain words. 
 wire formats to -01, so the encodings are this implementation's choices; each is written down in
 `docs/nhe/`, with the questions it raises for the next revision of each draft.
 
+### Watching the host it runs on
+
+An entity knows the machine it runs on. `shi-agent host plan` fingerprints the host (system, CPUs, memory,
+disks, NVIDIA GPUs, whether it is in a container or WSL, Docker, a battery, and the host and port of each
+model endpoint in the charter), then asks the entity's own models which metrics to watch and at which
+thresholds, with a reason for each. They choose from a fixed catalogue of what the code can actually
+collect on that host:
+
+- A floor is always watched: CPU, memory, every disk, GPU memory, temperature and power, battery, and
+  whether each model endpoint answers. The model can add metrics and tighten the floor's thresholds,
+  never drop or loosen them.
+- An answer that names a metric this host cannot collect, or breaks a bound, is refused whole. The
+  entity then watches the floor, and the record says why.
+- The plan is signed into the chain, and the model call gets its NHE audit entry.
+
+`shi-agent host watch` keeps a heartbeat at the plan's interval and writes the latest to
+`host/heartbeat.json`, which is what a mesh layer sends:
+
+- Each reading is compared with its thresholds and with the host's own baseline (its last 60
+  heartbeats), so something far outside normal is flagged even under the thresholds.
+- A reading that cannot be taken counts as "cannot tell", which is never fine.
+- A critical or unreadable reading that lasts three heartbeats is signed into the chain, at most once
+  per metric every 15 minutes.
+- When the host itself changes (a GPU added, a disk gone, a model endpoint moved), the entity assesses it
+  again. A probe that fails for a moment does not count as a change.
+
+The console's Host page shows all of it. This rebuilds the host fingerprinting the spring 2026 mesh nodes
+ran; that code did not survive, so this is a new implementation of the same idea.
+
 ### Seeing what it has been doing: the console
 
 `shi-agent console` starts a separate, optional process and prints a one-time link. Open it in your
@@ -239,6 +273,8 @@ browser to read the entity's whole record:
 - **Proposals**: what it asked you to do, and what you decided.
 - **Chain**: every block, who signed it, and whether the chain verifies.
 - **Export**: download either export.
+- **Host**: the machine it runs on, what its model chose to watch there and why, each reading against
+  its thresholds and its usual range, and the host alerts it signed.
 - **Glossary**: what every field means. The same plain-language explanation sits under each label
   wherever it appears.
 
@@ -318,6 +354,9 @@ against an entity home; `tools/make_banner.py` renders the banner and the social
   still has no tools.
 - The mesh and the coordinator handshake exist as libraries only. Nothing here sends anything over a network
   except the model calls.
+- Host watching reads NVIDIA GPUs only (through `nvidia-smi`). CPU and memory are read on Linux and
+  Windows; on macOS the plan has the disks, the battery and the endpoints. Endpoint checks are a TCP
+  connect, not a model call. The heartbeat is written to disk; nothing in shi-agent sends it anywhere.
 - A functional artifact. No claim of sentience.
 
 ## Tests
@@ -326,7 +365,7 @@ against an entity home; `tools/make_banner.py` renders the banner and the social
 changes without the DRI, an amend signed by the entity's own key, unreadable reviews, fallback,
 observe and correct modes, the axiomatic halt, commitments carried to the next turn, proposals, dream.
 
-453 tests as of the NHE release, 2026-12-21. Each NHE draft's module was written from the draft text
+484 tests as of host watching, 2026-12-21. Each NHE draft's module was written from the draft text
 alone, with expected values recomputed independently in its tests, and every guarantee was checked by
 breaking it on purpose and watching a test fail. HCTP's expected values are extracted from the draft's
 Appendix A by code; they also agree with the published -00 vectors in saluca-labs/hctp. The -01 vector
@@ -418,6 +457,8 @@ has no tools: it proposes, the DRI decides.
 7. [shi_agent/speak.py](shi_agent/speak.py) and [docs/nhe/arch.md](docs/nhe/arch.md): how an entity
    speaks the NHE drafts and HCTP. The draft implementations are in `shi_agent/nhe/`, one module per
    draft, written from the texts in `specs/`.
+8. [shi_agent/hostwatch.py](shi_agent/hostwatch.py): the host fingerprint, the model-chosen metric
+   plan with its floor, and the heartbeat.
 
 ## Rules that are not style
 
@@ -434,6 +475,9 @@ has no tools: it proposes, the DRI decides.
   make anything autonomous without the DRI's decision on graduated autonomy.
 - **An NHE module follows its draft text.** Where the draft is silent, make one choice and write it,
   with the section it fills, in that draft's note under `docs/nhe/`.
+- **The host floor only tightens.** `hostwatch.catalogue()` floors are the least that is watched; a
+  model's plan may add and tighten, never drop or loosen. A probe that fails records None and its name
+  in `unknown`; never give it a default.
 - **No em or en dashes** in code, docs or output.
 
 ## Checks
@@ -498,6 +542,14 @@ the test that proves it.
 | C40 | Every test vector in the draft's Appendix A reproduces | README.md | shipped | shi_agent/nhe/hctp.py::root_over | shi_agent/speak.py: nhe_hctp.root_over( | tests/test_nhe_hctp.py::test_a4_sync_and_ack | also test_a1_genesis_root, test_a2_three_ascii_blocks, test_a3_non_ascii_block; expected values extracted from specs/draft-ruvalcaba-hctp-01.txt by code |
 | C41 | The boot gate re-checks the identity chain, the manifest, the audit chain and the memory records | README.md | shipped | shi_agent/speak.py::status | shi_agent/home.py: speak.status( | tests/test_speak.py::test_a_swapped_identity_key_fails_the_gate | also test_a_tampered_manifest_fails_the_gate, test_an_nhe_block_not_signed_by_the_dri_is_refused |
 | C42 | The conversation is an HCTP chain with one root | README.md | shipped | shi_agent/speak.py::hctp_transfer | shi_agent/console.py: speak.hctp_root( | tests/test_speak.py::test_hctp_transfer_reaches_the_same_root_at_the_peer | also test_hctp_lost_ack_is_retransmitted_identically |
+| C43 | then asks the entity's own models which metrics to watch and at which thresholds, with a reason for each | README.md | shipped | shi_agent/hostwatch.py::assess | shi_agent/hostwatch.py: plan = assess( | tests/test_hostwatch.py::test_assess_uses_the_model_or_says_why_not | also test_plan_gives_models_the_reasoning_budget |
+| C44 | The model can add metrics and tighten the floor's thresholds, never drop or loosen them | README.md | shipped | shi_agent/hostwatch.py::validate | shi_agent/hostwatch.py: validate(_json_from( | tests/test_hostwatch.py::test_good_plan_is_merged_with_the_floor | also test_looser_than_floor_is_tightened_both_directions |
+| C45 | An answer that names a metric this host cannot collect, or breaks a bound, is refused whole | README.md | shipped | shi_agent/hostwatch.py::validate | shi_agent/hostwatch.py: validate(_json_from( | tests/test_hostwatch.py::test_bad_answers_are_refused_whole | also test_metric_for_hardware_this_host_lacks_is_refused |
+| C46 | The plan is signed into the chain, and the model call gets its NHE audit entry | README.md | shipped | shi_agent/hostwatch.py::make_plan | shi_agent/cli.py: hostwatch.make_plan( | tests/test_hostwatch.py::test_plan_is_signed_and_its_model_call_audited | |
+| C47 | A reading that cannot be taken counts as "cannot tell", which is never fine | README.md | shipped | shi_agent/hostwatch.py::level | shi_agent/hostwatch.py: lv = level( | tests/test_hostwatch.py::test_unreadable_metric_is_never_ok | also test_levels_and_cannot_tell |
+| C48 | A critical or unreadable reading that lasts three heartbeats is signed into the chain, at most once per metric every 15 minutes | README.md | shipped | shi_agent/hostwatch.py::beat | shi_agent/cli.py: hostwatch.beat( | tests/test_hostwatch.py::test_sustained_crit_is_signed_once_per_cooldown | also test_cooldown_expires |
+| C49 | When the host itself changes, the entity assesses it again. A probe that fails for a moment does not count as a change | README.md | shipped | shi_agent/hostwatch.py::beat | shi_agent/cli.py: hostwatch.beat( | tests/test_hostwatch.py::test_host_change_makes_it_assess_again | also test_failed_probe_is_not_a_host_change |
+| C50 | something far outside normal is flagged even under the thresholds | README.md | shipped | shi_agent/hostwatch.py::anomalous | shi_agent/hostwatch.py: anomalous( | tests/test_hostwatch.py::test_baseline_needs_enough_samples_and_flags_far_readings | |
 
 
 ===== Module docstrings =====
@@ -643,6 +695,31 @@ home.py - where one entity lives on the DRI's disk, and the boot gate.
 Not RSI: the entity's code, the constitution and the charter are bound by hash at genesis. The boot
 gate refuses to run if any of them differ from the last DRI-signed record. The agent cannot sign as
 the DRI, and no key exists that can re-seal the constitution.
+
+--- shi_agent/hostwatch.py ---
+hostwatch.py - the entity assesses the host it runs on and chooses what its heartbeat watches.
+
+Rebuilt 2026-12-21 from what the spring 2026 mesh did (soul-agent.py and nexus_scanner.py on each node,
+alfred_ops.health for thresholds and baselines); the original source did not survive, so this is a new
+implementation of the same idea, not a port.
+
+Three steps:
+  1. fingerprint(): what this host is. Stdlib only, Linux, Windows and macOS. A probe that cannot answer
+     records None and names itself in "unknown"; it never takes a default.
+  2. plan(): a model reads the fingerprint and picks, from a fixed catalogue of metrics this module can
+     actually collect, what to watch and at which thresholds, with a reason for each. A FLOOR of metrics
+     and thresholds (from alfred_ops.health and the node collector) cannot be dropped or loosened: the
+     model may add metrics and tighten thresholds, nothing else. A model answer that names a metric not in
+     the catalogue, or breaks a bound, is refused whole and the floor is used, with the refusal recorded.
+     The plan is signed into the chain as a `hostplan` block.
+  3. sample() / beat(): read the plan's metrics, compare each with its thresholds and with a rolling
+     baseline, and write the heartbeat. A metric that could not be read is "cannot_tell", which is never
+     ok. A critical breach held for `sustain` samples is signed into the chain as a `host_alert` block,
+     at most once per metric per cooldown.
+
+The heartbeat (host/heartbeat.json) is what a mesh layer sends; this module sends nothing anywhere.
+Endpoint latency is a TCP connect to each model endpoint's host and port, so it sees "where the mesh
+interacts" without sending a request or a key.
 
 --- shi_agent/models.py ---
 models.py - the engine is rented and replaceable; the entity is not the model.

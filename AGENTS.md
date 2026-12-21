@@ -23,6 +23,8 @@ has no tools: it proposes, the DRI decides.
 7. [shi_agent/speak.py](shi_agent/speak.py) and [docs/nhe/arch.md](docs/nhe/arch.md): how an entity
    speaks the NHE drafts and HCTP. The draft implementations are in `shi_agent/nhe/`, one module per
    draft, written from the texts in `specs/`.
+8. [shi_agent/hostwatch.py](shi_agent/hostwatch.py): the host fingerprint, the model-chosen metric
+   plan with its floor, and the heartbeat.
 
 ## Rules that are not style
 
@@ -39,6 +41,9 @@ has no tools: it proposes, the DRI decides.
   make anything autonomous without the DRI's decision on graduated autonomy.
 - **An NHE module follows its draft text.** Where the draft is silent, make one choice and write it,
   with the section it fills, in that draft's note under `docs/nhe/`.
+- **The host floor only tightens.** `hostwatch.catalogue()` floors are the least that is watched; a
+  model's plan may add and tighten, never drop or loosen. A probe that fails records None and its name
+  in `unknown`; never give it a default.
 - **No em or en dashes** in code, docs or output.
 
 ## Checks
