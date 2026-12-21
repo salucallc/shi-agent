@@ -1,0 +1,1 @@
+The Host page on a Windows workstation with an RTX 5070 and an RTX 5090: the host's facts (16 CPUs, 94 GiB, two GPUs, two disks, two local model endpoints, nothing unreadable), the fingerprint, and a heartbeat that needs a look.

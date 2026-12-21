@@ -331,6 +331,12 @@ The same entity after its DRI enrolled it in NHE:
 
 ![A proposal in the app with its parameter digest shown above Approve and Deny](docs/img/app-nhe-approval-2026-12-21.png)
 
+The Host page, after the entity assessed a dual-GPU workstation:
+
+![The Host page: the host's facts, its fingerprint, and a heartbeat that needs a look](docs/img/console-host-2026-12-21.png)
+
+![What it watches: thirteen metrics the model chose, each with its reading, thresholds and reason; C: and the RTX 5090's memory at warn](docs/img/console-host-plan-2026-12-21.png)
+
 Each image has a `.txt` beside it describing what it shows. `tools/screenshots.py` regenerates them
 against an entity home; `tools/make_banner.py` renders the banner and the social preview.
 
