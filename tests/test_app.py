@@ -230,3 +230,54 @@ def test_core_twelve_cannot_be_removed_and_win_conflicts(app):
     page = call(app, "/settings")[2]
     assert "The 12 SHI core principles" in page and "never instead of them" in page
     assert len(constitution.PRINCIPLES) == 12
+
+
+def test_approval_in_the_app_shows_and_binds_the_digest(app):
+    from shi_agent import speak
+    create(app)
+    call(app, "/chat", {"text": "hi"})
+    home = app.root / "helper"
+    c = Chain(home / "chain.db", readonly=True)
+    p = c.blocks(kind="proposal")[0]
+    c.close()
+    dg = speak.shown_digest(home, p.seq, p.payload)
+    page = call(app, "/proposals")[2]
+    assert dg in page and f'name="digest" value="{dg}"' in page
+    s, h, _ = call(app, "/decide", {"proposal": p.seq, "decision": "approve", "digest": "0" * 64, "passphrase": PASS})
+    assert "err=" in h["Location"]                       # a stale digest is refused, nothing recorded
+    c = Chain(home / "chain.db", readonly=True)
+    assert c.blocks(kind="decision") == []
+    c.close()
+    s, h, _ = call(app, "/decide", {"proposal": p.seq, "decision": "approve", "digest": dg, "passphrase": PASS})
+    assert "msg=" in h["Location"]
+    c = Chain(home / "chain.db", readonly=True)
+    d = c.blocks(kind="decision")[0].payload
+    c.close()
+    assert d["nhe_authz"]["digest"] == dg and d["nhe_authz"]["credential"].count(".") == 2
+
+
+def test_standards_page_reports_the_nhe_checks(app):
+    create(app)
+    page = call(app, "/nhe")[2]
+    for want in ("nhe identity", "nhe manifest", "nhe audit", "nhe memory", "HCTP root",
+                 "hctp-01", "nhe-authz-00", "passes"):
+        assert want in page, want
+
+
+def test_an_older_entity_is_enrolled_from_the_app(app, monkeypatch):
+    import shutil
+    from shi_agent import speak
+    create(app)
+    home = app.root / "helper"
+    # Make it look like an entity born before NHE: no nhe files, no nhe block.
+    shutil.rmtree(home / "nhe")
+    import sqlite3
+    db = sqlite3.connect(home / "chain.db")
+    db.execute("DELETE FROM blocks WHERE kind='nhe'")
+    db.commit()
+    db.close()
+    page = call(app, "/")[2]
+    assert "Give it an NHE identity" in page
+    s, h, _ = call(app, "/nhe-enroll", {"passphrase": PASS})
+    assert "msg=" in h["Location"]
+    assert speak.enrolled(home)

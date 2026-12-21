@@ -61,8 +61,15 @@ def main(argv=None):
         d = sp.add_parser(name, help=f"DRI: {name} a proposal")
         d.add_argument("proposal", type=int)
         d.add_argument("--note", default="")
+        d.add_argument("--digest", help="the parameter digest you were shown (`shi-agent proposals`); "
+                                        "the approval is refused if the proposal no longer matches it")
     rs = sp.add_parser("resume", help="DRI: resume after a halt")
     rs.add_argument("--reason", required=True)
+    nh = sp.add_parser("nhe", help="the entity's NHE identity, audit, memory and HCTP state")
+    nh.add_argument("what", choices=["status", "enroll", "revoke", "hctp"],
+                    help="status: verify; enroll: DRI, give an older entity its NHE identity; "
+                         "revoke: DRI, terminate the identity (irreversible); hctp: the conversation's HCTP root")
+    nh.add_argument("--reason", default="")
     a = ap.parse_args(argv)
     if a.cmd in (None, "app"):
         from .app import serve as serve_app
@@ -90,6 +97,35 @@ def main(argv=None):
         elif a.cmd == "console":
             from .console import serve
             serve(home, a.port)
+        elif a.cmd == "nhe" and a.what in ("enroll", "revoke"):
+            if a.what == "revoke":
+                if not a.reason.strip():
+                    sys.exit("a revocation needs --reason")
+                print("This terminates the entity's NHE identity. It cannot be undone; resume will not lift it.",
+                      file=sys.stderr)
+                out = dri.nhe_revoke(home, _pass(), a.reason)
+            else:
+                out = dri.nhe_enroll(home, _pass())
+            print(json.dumps(out, indent=2))
+        elif a.cmd == "nhe":
+            from . import speak
+            from .chain import Chain
+            from .home import gate_report
+            if a.what == "status":
+                checks, info = gate_report(home)
+                st = info.get("nhe")
+                print(json.dumps({"enrolled": bool(st and st.enrolled),
+                                  "identity_key_hash": st and st.identity_key_hash,
+                                  "identity_records": st and st.records, "tier": st and st.tier,
+                                  "audit_entries": st and st.audit_entries, "memories": st and st.memories,
+                                  "checks": [{"check": c.name, "ok": c.ok, "detail": c.detail}
+                                             for c in checks if c.name.startswith("nhe")]}, indent=2))
+            else:
+                ch = Chain(home / "chain.db", readonly=True)
+                try:
+                    print(json.dumps({"blocks": len(speak.hctp_turns(ch)), "root": speak.hctp_root(ch)}, indent=2))
+                finally:
+                    ch.close()
         elif a.cmd in ("amend", "approve", "deny", "resume", "remember"):
             p = _pass()
             if a.cmd == "amend":
@@ -99,7 +135,7 @@ def main(argv=None):
             elif a.cmd == "remember":
                 out = dri.remember(home, p, a.text)
             else:
-                out = dri.decide(home, p, a.proposal, a.cmd == "approve", a.note)
+                out = dri.decide(home, p, a.proposal, a.cmd == "approve", a.note, seen_digest=a.digest)
             print(json.dumps(out, indent=2))
         else:
             ent = open_entity(home)
@@ -120,6 +156,11 @@ def main(argv=None):
                     st = dec.get(b.seq)
                     state = "pending" if st is None else ("approved" if st["approved"] else "denied")
                     print(f"{b.seq}: [{state}] {b.payload.get('action')} - {b.payload.get('why', '')}")
+                    if st is None:
+                        from . import speak
+                        dg = speak.shown_digest(home, b.seq, b.payload)
+                        if dg:
+                            print(f"    digest {dg}")
             elif a.cmd == "export":
                 from . import export as export_mod, seal as seal_mod
                 if a.audit:

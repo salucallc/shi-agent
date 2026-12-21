@@ -1,0 +1,1 @@
+The Standards page on an entity born before NHE support and then enrolled: the four NHE checks passing (identity, manifest, audit, memory), the NHE identity, two identity records, the conversational capability tier, and a note that the audit chain starts at enrolment.

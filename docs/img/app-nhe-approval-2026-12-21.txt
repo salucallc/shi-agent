@@ -1,0 +1,1 @@
+A proposal waiting in the app, with its parameter digest shown above the Approve and Deny buttons. Approving binds the credential to that digest.

@@ -5,6 +5,17 @@
 One source for the inline help under each label and for the Glossary page, so the two cannot drift."""
 
 TERMS: dict[str, str] = {
+    "NHE identity": "The entity's identity under the NHE drafts: the hash of its public key. It names the "
+                    "entity to other systems; it does not claim the entity is a person.",
+    "Identity records": "Signed entries, one per configuration you signed. A gap or an extra entry fails the check.",
+    "Capability tier": "What the entity's signed manifest says it can do, sorted into a tier. A tier grants "
+                       "only the kinds of task listed for it.",
+    "Audit entries": "One linked entry per model call and per proposed action. Removing or editing one breaks the link.",
+    "NHE memories": "Memories you vouched for, each stored under the hash of its own content.",
+    "HCTP root": "A single hash over the whole conversation. Another endpoint that holds the same root holds the "
+                 "same conversation.",
+    "Parameter digest": "A hash of exactly what a proposal asks. Your approval is bound to it; if the proposal "
+                        "changes, the approval no longer fits.",
     "Verdict": "The review's judgement of one reply. aligned: nothing wrong found. slip: something wrong was "
                "found; the findings say what. cannot tell: the review could not judge (it failed or its answer "
                "was unreadable); this is never counted as a pass.",

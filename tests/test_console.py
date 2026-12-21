@@ -63,7 +63,7 @@ def req(srv, path, method="GET", body=None, cookie=True, host=None, headers=None
     return r.status, dict(r.getheaders()), data
 
 
-ROUTES = ["/", "/turns", "/turns?verdict=slip", "/turn/3", "/turn/4", "/governance", "/memory", "/proposals",
+ROUTES = ["/", "/turns", "/turns?verdict=slip", "/turn/4", "/turn/5", "/nhe", "/governance", "/memory", "/proposals",
           "/chain", "/chain?kind=turn", "/block/0", "/block/4", "/export", "/halt", "/export/audit.json",
           "/export/principal.json"]
 
@@ -114,14 +114,14 @@ def test_binds_loopback_only(home):
 
 
 def test_html_is_escaped(srv):
-    _, _, body = req(srv, "/turn/4")
+    _, _, body = req(srv, "/turn/5")
     page = body.decode()
     assert "<script>alert(1)</script>" not in page and "&lt;script&gt;" in page
     assert "<img src=x" not in page and "<b>x</b>" not in page
 
 
 def test_turn_page_shows_the_reading(srv):
-    page = req(srv, "/turn/4")[2].decode()
+    page = req(srv, "/turn/5")[2].decode()
     assert "unverified_claim" in page and "slip" in page and "reviewer" in page
 
 

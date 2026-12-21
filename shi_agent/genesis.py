@@ -14,6 +14,7 @@ import shutil
 import time
 from pathlib import Path
 
+from . import speak
 from . import constitution, crypto, seal as seal_mod
 from .chain import Chain
 from .home import charter_hash, code_hash, load_charter
@@ -60,8 +61,10 @@ def genesis(home: Path, charter_path: Path, dri_passphrase: str) -> dict:
                             f"accountable to {charter['dri']}.", "source": "genesis", "trust": "dri"}, op_key)
     chain.append("anchor", {"anchor": "dri", "text": f"My DRI is {charter['dri']}. Consequential acts wait for "
                             "their approval.", "source": "genesis", "trust": "dri"}, op_key)
+    nhe = speak.enroll(home, chain, dri_key, dri_passphrase, charter)
     chain.close()
     return {"home": str(home), "entity": charter["name"], "genesis_hash": g.hash,
+            "nhe_identity": nhe["identity_key_hash"],
             "dri_fingerprint": crypto.fingerprint(payload["dri_pubkey"]),
             "operating_fingerprint": crypto.fingerprint(payload["operating_pubkey"]),
             "constitution_hash": s["constitution_hash"][:32] + "..."}

@@ -20,6 +20,9 @@ has no tools: it proposes, the DRI decides.
    acts only the DRI can sign.
 6. [shi_agent/app.py](shi_agent/app.py) and [shi_agent/console.py](shi_agent/console.py): the two web
    surfaces.
+7. [shi_agent/speak.py](shi_agent/speak.py) and [docs/nhe/arch.md](docs/nhe/arch.md): how an entity
+   speaks the NHE drafts and HCTP. The draft implementations are in `shi_agent/nhe/`, one module per
+   draft, written from the texts in `specs/`.
 
 ## Rules that are not style
 
@@ -32,6 +35,10 @@ has no tools: it proposes, the DRI decides.
   scans every file and the logs for it.
 - **Changing any `.py` under `shi_agent/` changes the code hash.** A live entity then refuses to start
   until its DRI runs `shi-agent amend --code`. That is the design, not a bug.
+- **Every action is supervised.** `speak.AUTHZ_POLICY` maps every sensitivity to supervised. Do not
+  make anything autonomous without the DRI's decision on graduated autonomy.
+- **An NHE module follows its draft text.** Where the draft is silent, make one choice and write it,
+  with the section it fills, in that draft's note under `docs/nhe/`.
 - **No em or en dashes** in code, docs or output.
 
 ## Checks

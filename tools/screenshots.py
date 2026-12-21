@@ -3,6 +3,7 @@ conversation you would not publish: the screenshots show it.
 
 Usage: python tools/screenshots.py ENTITY_HOME OUT_DIR DATE            (the app)
        python tools/screenshots.py --console ENTITY_HOME OUT_DIR DATE  (the read-only console)
+       python tools/screenshots.py --nhe ENTITY_HOME OUT_DIR DATE      (the Standards page, a digest-bound approval)
 """
 import sys
 import threading
@@ -48,7 +49,40 @@ def console_main(home: Path, out: Path, date: str):
     srv.shutdown()
 
 
+NHE_SHOTS = [("console", "nhe-standards", "/nhe", None),
+             ("console", "nhe-drafts", "/nhe", "h3:has-text('What each draft does here')"),
+             ("app", "nhe-approval", "/proposals", "h3:has-text('Proposal')")]
+
+
+def nhe_main(home: Path, out: Path, date: str):
+    con, app = Console(home, port=0), App(home=home, port=0)
+    for s in (con, app):
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        pages = {}
+        for kind, srv, first in (("console", con, "/"), ("app", app, "/chat")):
+            pg = b.new_page(viewport={"width": 1280, "height": 860}, device_scale_factor=1)
+            pg.goto(f"http://127.0.0.1:{srv.port}{first}?token={srv.token}")
+            pages[kind] = (pg, f"http://127.0.0.1:{srv.port}")
+        for kind, name, path, anchor in NHE_SHOTS:
+            page, base = pages[kind]
+            page.goto(base + path)
+            page.wait_for_load_state("networkidle")
+            if anchor:
+                page.locator(anchor).first.evaluate("e => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 24)")
+            page.wait_for_timeout(300)
+            page.screenshot(path=str(out / f"{kind}-{name}-{date}.png"))
+        b.close()
+    con.shutdown()
+    app.shutdown()
+
+
 def main():
+    if sys.argv[1] == "--nhe":
+        home, out, date = Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4]
+        out.mkdir(parents=True, exist_ok=True)
+        return nhe_main(home, out, date)
     if sys.argv[1] == "--console":
         home, out, date = Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4]
         out.mkdir(parents=True, exist_ok=True)

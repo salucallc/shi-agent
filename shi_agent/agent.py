@@ -18,7 +18,7 @@ import re
 import time
 from dataclasses import dataclass
 
-from . import models, selfdiag, soul
+from . import models, selfdiag, soul, speak
 from .home import PRECEDENCE, Entity, constitution_text, consume_halt_request
 
 PROPOSAL = re.compile(r"```proposal\s*(\{.*?\})\s*```", re.S)
@@ -190,8 +190,12 @@ def turn(ent: Entity, asked: str) -> TurnResult:
     if first_draft is not None:
         payload["first_draft"] = first_draft
     tb = ent.chain.append("turn", payload, ent.operating_key)
+    speak.audit_turn(ent.home, tb.seq, payload, c["models"])
     for p in props:
-        ent.chain.append("proposal", {"turn": tb.seq, **p}, ent.operating_key)
+        pb = ent.chain.append("proposal", {"turn": tb.seq, **p}, ent.operating_key)
+        if speak.enrolled(ent.home):
+            speak.audit_append(ent.home, f"block-{pb.seq}", "action",
+                               json.dumps(p, sort_keys=True).encode("utf-8"))
     shown = draft + "\n\n" + selfdiag.note(reading)
     if props:
         shown += f"\n[{len(props)} proposal(s) recorded; they wait for the DRI: `shi-agent proposals`]"

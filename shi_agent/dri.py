@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from . import crypto, seal as seal_mod
+from . import crypto, seal as seal_mod, speak
 from .chain import Chain
 from .home import Halt, charter_hash, code_hash, load_charter
 
@@ -47,10 +47,12 @@ def amend(home: Path, passphrase: str, reason: str, code: bool = False, charter:
         payload["charter_hash"] = charter_hash(c)
         payload["charter"] = c
     b = chain.append("amend", payload, key)
+    speak.after_amend(home, chain, load_charter(Path(home) / "charter.yaml"))
     return {"seq": b.seq, **{k: v for k, v in payload.items() if k != "charter"}}
 
 
-def decide(home: Path, passphrase: str, proposal_seq: int, approve: bool, note: str = "") -> dict:
+def decide(home: Path, passphrase: str, proposal_seq: int, approve: bool, note: str = "",
+           seen_digest: str | None = None) -> dict:
     chain, key = _open(home, passphrase)
     props = {b.seq: b for b in chain.blocks(kind="proposal")}
     if proposal_seq not in props:
@@ -58,8 +60,15 @@ def decide(home: Path, passphrase: str, proposal_seq: int, approve: bool, note: 
     done = {b.payload["proposal"] for b in chain.blocks(kind="decision")}
     if proposal_seq in done:
         raise ValueError(f"proposal {proposal_seq} was already decided")
-    b = chain.append("decision", {"proposal": proposal_seq, "approved": approve, "note": note}, key)
-    return {"seq": b.seq, "proposal": proposal_seq, "approved": approve}
+    payload = {"proposal": proposal_seq, "approved": approve, "note": note}
+    if approve and speak.enrolled(home):
+        # NHE authz: the approval becomes an intent-scoped credential bound to what the DRI saw.
+        op_key = crypto.load_key(Path(home) / "keys" / "operating.pem")
+        payload["nhe_authz"] = speak.authorize(home, proposal_seq, props[proposal_seq].payload, key, op_key,
+                                               crypto.pub_hex(key), seen_digest)
+    b = chain.append("decision", payload, key)
+    return {"seq": b.seq, "proposal": proposal_seq, "approved": approve,
+            **({"credential": payload["nhe_authz"]["credential"]} if "nhe_authz" in payload else {})}
 
 
 def resume(home: Path, passphrase: str, reason: str) -> dict:
@@ -72,5 +81,23 @@ def resume(home: Path, passphrase: str, reason: str) -> dict:
 
 def remember(home: Path, passphrase: str, text: str) -> dict:
     chain, key = _open(home, passphrase)
-    b = chain.append("memory", {"text": text, "source": "dri", "trust": "dri"}, key)
-    return {"seq": b.seq}
+    payload = {"text": text, "source": "dri", "trust": "dri"}
+    rid = speak.remember(home, text)
+    if rid:
+        payload["nhe_record"] = rid
+    b = chain.append("memory", payload, key)
+    return {"seq": b.seq, **({"nhe_record": rid} if rid else {})}
+
+
+def nhe_enroll(home: Path, passphrase: str) -> dict:
+    """Enrol an entity born before NHE support: identity, operator key, manifest, audit and memory."""
+    chain, key = _open(home, passphrase)
+    return speak.enroll(home, chain, key, passphrase, load_charter(Path(home) / "charter.yaml"))
+
+
+def nhe_revoke(home: Path, passphrase: str, reason: str) -> dict:
+    """Terminate the entity's NHE identity. Irreversible: the gate refuses it from then on."""
+    chain, key = _open(home, passphrase)
+    if not speak.enrolled(home):
+        raise ValueError("this entity has no NHE identity to revoke")
+    return speak.revoke(home, chain, key, passphrase, reason)
