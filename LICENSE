@@ -1,0 +1,75 @@
+Saluca LLC - Proprietary Software License
+Copyright (c) 2026 Saluca LLC. All rights reserved.
+
+This software and its associated source code, documentation, design, and
+materials (the "Software") are the confidential and proprietary property of
+Saluca LLC.
+
+NO LICENSE GRANTED. No license or right is granted - by implication, estoppel,
+or otherwise - to any person or entity to use, copy, reproduce, modify, merge,
+publish, distribute, sublicense, sell, lease, host, deploy, execute, or create
+derivative works of the Software, in whole or in part, except under a separate
+written agreement signed by an authorized representative of Saluca LLC.
+
+Access to the Software (including through source control, evaluation, or
+disclosure) does not transfer any ownership and does not grant any license.
+Unauthorized use, reproduction, or disclosure is prohibited and may violate
+copyright, trade secret, and other applicable laws.
+
+PATENT NOTICE. No patent license is granted by this notice or by any
+distribution or disclosure of the Software. This notice makes no assertion
+about the status of any patent or patent application, and no statement here
+should be read as a claim that any right is reserved.
+
+  Interim, pending review by counsel. This notice previously reserved patent
+  rights "relating to SALUCA-027 (Cryptographic Constitutional Governance) and
+  related Saluca inventions". That assertion was withdrawn on 2026-08-30
+  because it could not be supported: SALUCA-027 is Chapter 13 of Volume I of
+  The Saluca Patents and falls within the Patent Commons Dedication effective
+  2026-06-15, which does not carve it out. Every application this software
+  cites is in the same position. The working is in
+  docs/PATENT-RECONCILIATION.md.
+
+  The reservation has been removed rather than reversed. A dedication is not
+  asserted here either, because the dedication's waiver ends in a carve-back
+  whose effect has not been construed, and stating a status that later proves
+  wrong is the error this change exists to correct. Copyright in the Software
+  is unaffected by any of the above.
+
+COMMERCIAL LICENSING. The Software may be made available under separate
+commercial terms. Saluca LLC retains all rights to license, sublicense, or
+otherwise grant use of the Software on terms of its choosing. Direct licensing
+inquiries to Saluca LLC (cristian@saluca.com).
+
+WHERE THE ACTUAL GRANT IS. Added 2026-09-08, and it grants nothing new: this
+notice reserves rights and defers to "a separate written agreement", and that
+agreement now exists and is published.
+
+  https://legal.saluca.com/salucaos-license
+
+It carries a Community tier that is a FREE, PERPETUAL right to install and run
+this Software in object-code form, at no charge and WITHOUT ANY LICENCE
+CREDENTIAL, for evaluation, development and testing, internal research, academic
+and educational use, use by a student or competition team, and use in
+simulation. It does not permit Commercial Production Use, which is what a
+Commercial Use License is for.
+
+WHY THIS POINTER EXISTS, recorded because its absence had a measurable cost.
+This file's opening sentence is "NO LICENSE GRANTED", which is correct for a
+reservation notice over source nobody outside Saluca holds. Read alone it says
+the opposite of the published position, and it was read alone: on 2026-09-08 an
+estate-wide review still recorded the run grant as the blocker behind four GA
+gates and as "blocking" self-serve, six days after the licence page went live.
+The documents were not careless. Nothing connected the two, so the reservation
+notice was the only licence anybody could find.
+
+A reader of this repository should be able to reach the terms that actually
+apply to them from the file they naturally open first. Nothing above this
+paragraph is weakened by it, and the reservation still governs the source.
+
+NO WARRANTY. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO
+EVENT SHALL SALUCA LLC BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
