@@ -38,8 +38,15 @@ class Block:
 
 
 class Chain:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, readonly: bool = False):
         self.path = Path(path)
+        self.readonly = readonly
+        if readonly:
+            # The console's door: SQLite itself refuses every write on this connection.
+            if not self.path.exists():
+                raise FileNotFoundError(self.path)
+            self.db = sqlite3.connect(f"file:{self.path.resolve().as_posix()}?mode=ro", uri=True)
+            return
         self.db = sqlite3.connect(self.path)
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute(
@@ -62,6 +69,8 @@ class Chain:
         return self._row(row) if row else None
 
     def append(self, kind: str, payload: dict, key) -> Block:
+        if self.readonly:
+            raise PermissionError("read-only chain")
         h = self.head()
         seq = 0 if h is None else h.seq + 1
         prev = GENESIS_PREV if h is None else h.hash
@@ -80,12 +89,21 @@ class Chain:
     def _row(r) -> Block:
         return Block(r[0], r[1], r[2], json.loads(r[3]), r[4], r[5], r[6], r[7])
 
-    def blocks(self, kind: str | None = None, limit: int | None = None, newest_first: bool = False):
+    def blocks(self, kind: str | None = None, limit: int | None = None, newest_first: bool = False,
+               offset: int = 0):
         q = "SELECT * FROM blocks" + (" WHERE kind=?" if kind else "") + \
             (" ORDER BY seq DESC" if newest_first else " ORDER BY seq")
         if limit:
-            q += f" LIMIT {int(limit)}"
+            q += f" LIMIT {int(limit)} OFFSET {int(offset)}"
         return [self._row(r) for r in self.db.execute(q, (kind,) if kind else ())]
+
+    def block(self, seq: int) -> Block | None:
+        row = self.db.execute("SELECT * FROM blocks WHERE seq=?", (int(seq),)).fetchone()
+        return self._row(row) if row else None
+
+    def count(self, kind: str | None = None) -> int:
+        q = "SELECT COUNT(*) FROM blocks" + (" WHERE kind=?" if kind else "")
+        return self.db.execute(q, (kind,) if kind else ()).fetchone()[0]
 
     def genesis(self) -> Block | None:
         row = self.db.execute("SELECT * FROM blocks WHERE seq=0").fetchone()

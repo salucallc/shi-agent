@@ -57,7 +57,10 @@ writes, the other reviews.
 | `resume --reason R` | DRI | lift a halt after review (signed) |
 | `remember "text"` | DRI | add a memory you vouch for (signed) |
 | `dream` | anyone | drift check; records its report |
-| `export` | anyone | the whole chain as JSON |
+| `export` | anyone | everything, content included, as JSON (Principle 12) |
+| `export --audit` | anyone | the content-blind audit record: times, kinds, links, hashes, signatures |
+| `verify-audit FILE` | anyone | check an audit record without the entity or its content |
+| `console [--port N]` | DRI | the read-only audit console in your browser (see below) |
 
 `--home DIR` or `--entity NAME` picks the entity. `SHI_AGENT_DRI_PASSPHRASE` supplies the passphrase
 non-interactively (for scripts and tests).
@@ -106,6 +109,31 @@ on other media and copy it back when you need to sign. `shi-agent export` writes
 To change the charter or the code: edit, then `shi-agent amend --charter` or `--code` with a reason.
 To change the constitution: you cannot. Run genesis for a new entity.
 
+## Seeing what it has been doing: the console
+
+`shi-agent console` starts a separate, optional process and prints a one-time link. Open it in your
+browser to read the entity's whole record:
+
+- **Overview**: whether governance is intact, each boot-gate check with its reason, counts of turns,
+  slips, halts, waiting proposals and open commitments, the last drift report.
+- **Turns**: every exchange, filterable by selfdiag verdict. Open one for your words, its reply, and each
+  reading in full (reviewer, findings with quotes, commitments, whether a revision was shown).
+- **Governance**: the sealed constitution, your charter, and every amendment with its reason and signer.
+- **Memory**: anchors, memories with source and trust, open commitments.
+- **Proposals**: what it asked you to do, and what you decided.
+- **Chain**: every block, who signed it, and whether the chain verifies.
+- **Export**: download either export.
+
+It is built like the salucaos oversight console. The entity never listens on a network; the console binds
+127.0.0.1 only, checks the Host header, opens the chain with SQLite's read-only mode and holds no key. It
+cannot change the record. The one control is **Halt**: the console leaves a request, and the entity writes
+a signed halt block and refuses to run before its next turn. Only you can lift it, with `resume` and your
+passphrase. Stop the console and the entity is unchanged.
+
+The two exports are never merged. `export --audit` is for anyone you show it to: it proves what happened,
+in what order and signed by whom, and that nothing was edited, inserted or removed, without containing a
+word of the conversation. `export` is everything, for you.
+
 ## Limits, stated plainly
 
 - selfdiag adds behaviour, not security. A fooled or compromised model may pass its own review; the gate,
@@ -119,6 +147,7 @@ To change the constitution: you cannot. Run genesis for a new entity.
 - Recall is word overlap. It is plain and inspectable, and it misses paraphrase.
 - Whether turn-by-turn review catches more slips than a plain "check your answer" instruction is not yet
   tested. That comparison is the first experiment this repo exists to run.
+- The console shows what the record holds. It cannot show what a model did that never reached the record.
 - A functional artifact. No claim of sentience.
 
 ## Tests

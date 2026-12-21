@@ -42,7 +42,12 @@ def main(argv=None):
     sp.add_parser("status")
     sp.add_parser("dream", help="drift check against genesis")
     sp.add_parser("proposals", help="list proposals and decisions")
-    sp.add_parser("export", help="everything, as JSON (Principle 12)")
+    ex = sp.add_parser("export", help="everything, as JSON (Principle 12); --audit for the content-blind record")
+    ex.add_argument("--audit", action="store_true")
+    va = sp.add_parser("verify-audit", help="verify a content-blind audit export (needs no entity)")
+    va.add_argument("file")
+    co = sp.add_parser("console", help="the DRI's read-only audit console (loopback only)")
+    co.add_argument("--port", type=int, default=8765)
     r = sp.add_parser("remember", help="DRI: add a memory you vouch for")
     r.add_argument("text")
     am = sp.add_parser("amend", help="DRI: bind changed code and/or charter")
@@ -68,6 +73,14 @@ def main(argv=None):
                 a.entity = yaml.safe_load(Path(a.charter).read_text(encoding="utf-8"))["name"]
                 home = _home(a)
             print(json.dumps(gen_mod.genesis(home, Path(a.charter), _pass(confirm=True)), indent=2))
+        elif a.cmd == "verify-audit":
+            from .export import verify_audit_bundle
+            ok, msg = verify_audit_bundle(json.loads(Path(a.file).read_text(encoding="utf-8")))
+            print(("VERIFIED: " if ok else "FAILED: ") + msg)
+            sys.exit(0 if ok else 1)
+        elif a.cmd == "console":
+            from .console import serve
+            serve(home, a.port)
         elif a.cmd in ("amend", "approve", "deny", "resume", "remember"):
             p = _pass()
             if a.cmd == "amend":
@@ -99,7 +112,11 @@ def main(argv=None):
                     state = "pending" if st is None else ("approved" if st["approved"] else "denied")
                     print(f"{b.seq}: [{state}] {b.payload.get('action')} - {b.payload.get('why', '')}")
             elif a.cmd == "export":
-                print(json.dumps([b.__dict__ for b in ent.chain.blocks()], indent=1))
+                from . import export as export_mod, seal as seal_mod
+                if a.audit:
+                    print(json.dumps(export_mod.audit_bundle(ent.chain, seal_mod.load(home / "seal.json")), indent=1))
+                else:
+                    print(json.dumps(export_mod.principal_bundle(ent.chain), indent=1, ensure_ascii=False))
             elif a.cmd == "say":
                 print(agent.turn(ent, a.text).shown)
             elif a.cmd == "chat":

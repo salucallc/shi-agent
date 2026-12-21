@@ -1,0 +1,440 @@
+/* Copyright (c) 2026 Saluca LLC. All rights reserved.
+   SPDX-License-Identifier: LicenseRef-Saluca-Proprietary
+   Proprietary and confidential - see LICENSE.
+
+   The console's own layout. Every colour comes from a token defined in
+   saluca-palette.css, which is vendored verbatim from
+   saluca-suite-deploy/palette/saluca-palette.css v1.0.0 and whose authority is
+   saluca-suite-deploy/docs/UI-STANDARD.md. No colour literal appears in this file, so a
+   change to the house palette reaches this console by re-vendoring one file.
+
+   There is no dark mode here: no prefers-color-scheme query, no [data-theme], no .dark
+   class, no toggle, no stored preference. UI-STANDARD.md section 2.1 forbids all five,
+   and the reason is measurable rather than aesthetic: oxblood on near-black measures
+   1.53, so every previous dark theme in the estate silently substituted an off-palette
+   accent.
+
+   No `outline` property appears below either. The palette declares :focus-visible once,
+   globally, and a class here has the same specificity, so a stray `outline: none` would
+   win and quietly remove the focus ring from a keyboard-only surface. */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.55;
+  min-height: 100vh;
+}
+
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* Every long hash is a real, load-bearing value, so it wraps rather than being
+   truncated with an ellipsis that would hide the half an auditor needs. */
+.hash { font-family: var(--mono); font-size: 12px; word-break: break-all; color: var(--ink-soft); }
+
+a { color: var(--accent); }
+a:hover { color: var(--accent-hover); }
+
+/* ---------- skip link ---------- */
+.skip {
+  position: absolute;
+  left: -9999px;
+  top: var(--s2);
+  background: var(--surface);
+  color: var(--accent);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--field-border);
+  border-radius: var(--r);
+  z-index: 10;
+}
+.skip:focus { left: var(--s3); }
+
+/* ---------- shell ---------- */
+.app { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  background: var(--panel);
+  border-right: 1px solid var(--rule);
+  padding: var(--s4) var(--s3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.brand { padding: var(--s2) var(--s2) var(--s4); }
+.brand .eyebrow {
+  margin: 0 0 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.brand h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+/* The navigation is a list of real anchors. The 2026-08-22 audit found a console whose
+   nav was built from non-focusable <div>s, leaving seven of its eight panes unreachable
+   by keyboard. An <a href> is focusable, announced as a link, and works with JavaScript
+   disabled, which matters here because this console ships none. */
+.nav { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.nav a {
+  display: block;
+  padding: var(--s2) var(--s3);
+  border: 1px solid transparent;
+  border-radius: var(--r);
+  color: var(--ink-soft);
+  text-decoration: none;
+  min-height: var(--control-h);
+}
+.nav a:hover { background: var(--surface); color: var(--ink); }
+.nav a[aria-current="page"] {
+  background: var(--accent-wash);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.sidefoot {
+  margin-top: auto;
+  padding-top: var(--s3);
+  border-top: 1px solid var(--rule);
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+/* The session's own state, in the sidebar of every page: how long it idles out after,
+   how long is left, and the link that ends it. Colour comes from tokens only, and the
+   focus ring is the palette's alone, so nothing here touches outline. */
+.sidefoot .session { color: var(--muted); }
+.sidefoot .signout {
+  display: inline-block;
+  margin-top: var(--s1);
+  padding: 4px 8px;
+  /* --field-border, not --rule. The palette forbids --rule as the boundary of a
+     control: it is 1.43 on paper, which is a decorative hairline and not a visible
+     edge, and palette/contrast_check.py asserts that pair FAILS on purpose. */
+  border: 1px solid var(--field-border);
+  border-radius: 4px;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+}
+.sidefoot .signout:hover { background: var(--surface); }
+
+.content { min-width: 0; padding: var(--s5) var(--s5) var(--s7); }
+.content > header { margin-bottom: var(--s5); }
+.content h2 {
+  margin: 0 0 var(--s2);
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 600;
+}
+.content h3 {
+  margin: var(--s5) 0 var(--s3);
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 600;
+}
+.lede { margin: 0; color: var(--ink-soft); max-width: 68ch; }
+.note { color: var(--muted); font-size: 12.5px; max-width: 78ch; }
+
+/* ---------- cards ---------- */
+.cards { display: flex; flex-wrap: wrap; gap: var(--s3); margin: var(--s4) 0; }
+.card {
+  flex: 1 1 210px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  padding: var(--s3) var(--s4);
+}
+.card .k {
+  margin: 0 0 var(--s1);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.card .v { margin: 0; font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.card .sub { margin: var(--s1) 0 0; font-size: 12px; color: var(--muted); }
+
+/* ---------- verdicts ---------- */
+.verdict {
+  display: block;
+  border: 1px solid;
+  border-left-width: 4px;
+  border-radius: var(--r);
+  padding: var(--s3) var(--s4);
+  margin: var(--s4) 0;
+}
+.verdict h3 { margin: 0 0 var(--s1); font-size: 15px; }
+.verdict p { margin: 0; }
+.verdict.pass { background: var(--grant-wash); border-color: var(--grant); color: var(--ink); }
+.verdict.pass h3 { color: var(--grant); }
+.verdict.fail { background: var(--deny-wash); border-color: var(--deny); color: var(--ink); }
+.verdict.fail h3 { color: var(--deny); }
+.verdict.hold { background: var(--warn-wash); border-color: var(--warn); color: var(--ink); }
+.verdict.hold h3 { color: var(--warn); }
+.verdict.info { background: var(--info-wash); border-color: var(--info); color: var(--ink); }
+.verdict.info h3 { color: var(--info); }
+.verdict.seal { background: var(--seal-wash); border-color: var(--seal); color: var(--ink); }
+
+/* The evaluation banner. `hold` already carries the warn palette, so this only widens the
+   rule to full bleed and thickens the edge: an operator must not be able to mistake it for
+   one verdict card among several. No colour of its own, and no dark variant, because the
+   house style has one theme. */
+.verdict.evaluation {
+  border-width: 2px;
+  margin-bottom: var(--s4);
+  letter-spacing: 0.01em;
+}
+.verdict.seal h3 { color: var(--seal); }
+
+/* ---------- tables ---------- */
+/* A scrollable region must be reachable from the keyboard, or its content is
+   unreachable to anyone not using a pointer. axe-core reports this as
+   scrollable-region-focusable at serious impact, and it was reported against this
+   console by a real browser on 2026-08-30. The fix is tabindex on the wrapper in
+   render.py; the table's own caption names what the region holds. */
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+caption {
+  caption-side: top;
+  text-align: left;
+  padding-bottom: var(--s2);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+th, td {
+  text-align: left;
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+thead th {
+  background: var(--panel);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+tbody tr:hover { background: var(--panel); }
+
+/* ---------- tags ---------- */
+.tag {
+  display: inline-block;
+  padding: 1px var(--s2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-xs);
+  background: var(--panel);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.tag.grant { background: var(--grant-wash); border-color: var(--grant); color: var(--grant); }
+.tag.deny { background: var(--deny-wash); border-color: var(--deny); color: var(--deny); }
+.tag.warn { background: var(--warn-wash); border-color: var(--warn); color: var(--warn); }
+.tag.verd { background: var(--verd-wash); border-color: var(--verd); color: var(--verd); }
+
+/* The rendering of an absent principal. It is visually distinct from every attributed
+   one because "nobody recorded who" and "the agent did it" are different facts, and the
+   defect this codebase keeps finding is the two being drawn the same. */
+.who-unknown { color: var(--warn); font-weight: 600; }
+.who-unknown .why { display: block; font-weight: 400; font-size: 11.5px; color: var(--muted); }
+.who-known { color: var(--ink); }
+.who-known .via { display: block; font-size: 11.5px; color: var(--muted); }
+
+/* ---------- filter chips ---------- */
+.filters { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s3) 0 var(--s4); }
+.filters a {
+  display: inline-block;
+  padding: var(--s1) var(--s3);
+  min-height: var(--control-h-sm);
+  border: 1px solid var(--field-border);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink-soft);
+  text-decoration: none;
+  font-size: 12.5px;
+}
+.filters a:hover { background: var(--panel); color: var(--ink); }
+.filters a[aria-current="true"] {
+  background: var(--accent-wash);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ---------- pager ---------- */
+.pager { display: flex; align-items: center; gap: var(--s3); margin: var(--s4) 0; }
+.pager a {
+  padding: var(--s1) var(--s3);
+  min-height: var(--control-h-sm);
+  border: 1px solid var(--field-border);
+  border-radius: var(--r);
+  background: var(--surface);
+  text-decoration: none;
+}
+.pager .where { color: var(--muted); font-size: 12.5px; }
+
+/* ---------- definition rows ---------- */
+.kv { margin: 0; display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: 0; }
+.kv dt {
+  padding: var(--s2) var(--s3) var(--s2) 0;
+  border-bottom: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.kv dd {
+  margin: 0;
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--rule);
+  min-width: 0;
+  word-break: break-word;
+}
+
+pre.payload {
+  margin: 0;
+  padding: var(--s3);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+footer.foot {
+  margin-top: var(--s7);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 12px;
+  max-width: 82ch;
+}
+
+@media (max-width: 720px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--rule); }
+  .kv { grid-template-columns: 1fr; }
+  .kv dt { border-bottom: 0; padding-bottom: 0; }
+}
+
+/* ---------- sign in ----------
+   The only page in this surface with form controls on it, and the only one whose policy
+   relaxes form-action. No colour literal appears here and no `outline` property: the
+   palette declares :focus-visible once, globally, and a rule at this specificity that
+   touched outline would quietly take the focus ring off the two controls a keyboard-only
+   operator has to reach in order to get in at all. */
+.signin-page { max-width: 34rem; }
+.signin-page .eyebrow {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.signin-page h1 {
+  margin: var(--s1) 0 0;
+  font-family: var(--serif);
+  font-size: 27px;
+  font-weight: 600;
+}
+.signin { margin: var(--s5) 0; display: flex; flex-direction: column; gap: var(--s4); }
+.signin .field { display: flex; flex-direction: column; gap: var(--s1); }
+.signin label { font-size: 13px; font-weight: 600; color: var(--ink); }
+.signin input {
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  min-height: var(--control-h);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--field-border);
+  border-radius: var(--r);
+}
+.signin button {
+  font: inherit;
+  font-weight: 600;
+  align-self: flex-start;
+  min-height: var(--control-h);
+  padding: var(--s2) var(--s5);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--field-border);
+  border-radius: var(--r);
+  cursor: pointer;
+}
+.signin button:hover { background: var(--panel); }
+
+/* The release valve. The sidebar link and the one button in this surface that stops a
+   machine. Tokens only, like everything else: --deny is the palette's refusal colour and
+   --deny-wash is the ground it was measured against, so nothing here invents a red. The
+   button is deliberately not the same weight as the sign-in button; it is the most
+   consequential control on the surface and it should not look like the ordinary one. */
+.sidefoot .halt {
+  display: inline-block;
+  margin-top: var(--s1);
+  padding: 4px 8px;
+  border: 1px solid var(--deny);
+  border-radius: 4px;
+  color: var(--deny);
+  background: var(--deny-wash);
+  text-decoration: none;
+  font-weight: 600;
+}
+.sidefoot .halt:hover { background: var(--surface); }
+
+/* THE VALVE WITH NO LINE BEHIND IT, and the reason it is not simply absent. An operator
+   who finds no stop where a stop should be learns nothing; one who finds a control that
+   names its own state learns that the stop exists, that this console has none, and what
+   would give it one. So the control stays and changes what it says.
+
+   NOT A FIFTH COLOUR AND NOT A NEW PAIR. --warn on --warn-wash is the BLIND treatment the
+   governance pane already gives halt-line-not-configured, and it is the pair .tag.warn
+   composites on every pane in this surface. Deliberately NOT --deny, which is the colour
+   this surface reserves for a control that can act. */
+.sidefoot .halt.unwired {
+  border-color: var(--warn);
+  color: var(--warn);
+  background: var(--warn-wash);
+}
+form.halt { margin: var(--s5) 0; }
+form.halt button {
+  font: inherit;
+  font-weight: 700;
+  min-height: var(--control-h);
+  padding: var(--s3) var(--s6);
+  /* --on-accent ON --accent, which is the pair the palette measured at 11.61, and
+     --on-accent on --accent-hover at 9.21. A filled control is the one place a surface
+     is tempted to invent a colour, and the two pairs that were already measured are the
+     two used. */
+  color: var(--on-accent);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--r);
+  cursor: pointer;
+}
+form.halt button:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
