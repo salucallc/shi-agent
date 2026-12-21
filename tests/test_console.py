@@ -110,7 +110,7 @@ def test_wrong_host_refused(srv):
 
 def test_binds_loopback_only(home):
     with pytest.raises(ValueError):
-        Console(home, port=0, host="0.0.0.0")
+        Console(home, port=0, host="0.0.0.0")  # nosec B104 - the test proves this bind is refused
 
 
 def test_html_is_escaped(srv):
@@ -170,3 +170,15 @@ def test_console_flags_a_broken_entity(home, srv):
     (home / "charter.yaml").write_text((home / "charter.yaml").read_text() + "\npersona: changed\n")
     page = req(srv, "/")[2].decode()
     assert "NOT intact" in page and "charter" in page
+
+
+def test_key_not_logged(srv, capfd, caplog):
+    """The access token is printed once, as the link, by `serve`. Requests never log it, the token link
+    included."""
+    import logging
+    caplog.set_level(logging.DEBUG)
+    req(srv, f"/?token={srv.token}", cookie=False)
+    req(srv, "/")
+    req(srv, "/?token=wrong", cookie=False)
+    out, err = capfd.readouterr()
+    assert srv.token not in out + err + caplog.text
