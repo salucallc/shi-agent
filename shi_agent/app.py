@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Saluca LLC. All rights reserved.
-# SPDX-License-Identifier: LicenseRef-Saluca-Proprietary
+# SPDX-License-Identifier: FSL-1.1-ALv2
 """app.py - shi-agent for people who do not use a command line.
 
 `shi-agent` with no command (or the `shi-agent-app` launcher) opens this in the browser. Everything the

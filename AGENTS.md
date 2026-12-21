@@ -1,0 +1,45 @@
+# AGENTS.md
+
+Instructions for AI coding agents working in this repository.
+
+## What this is
+
+A Python package that runs one self-aligning SHI entity on one machine: a sealed constitution (the 12
+SHI core principles), a signed SHA-512 hash chain in SQLite for memory and audit, a second-model review
+(selfdiag) of every reply, DRI-signed changes, a browser app and a read-only audit console. The entity
+has no tools: it proposes, the DRI decides.
+
+## Read in this order
+
+1. [README.md](README.md): "How it works", then "Architecture" and "Limits, stated plainly".
+2. [shi_agent/home.py](shi_agent/home.py): `gate_report()` and `open_entity()`, the boot gate. Everything
+   else assumes it passed.
+3. [shi_agent/agent.py](shi_agent/agent.py): `turn()`, one exchange end to end.
+4. [shi_agent/selfdiag.py](shi_agent/selfdiag.py): the review prompt, `parse_reading()`, `severity()`.
+5. [shi_agent/chain.py](shi_agent/chain.py) and [shi_agent/dri.py](shi_agent/dri.py): the record and the
+   acts only the DRI can sign.
+6. [shi_agent/app.py](shi_agent/app.py) and [shi_agent/console.py](shi_agent/console.py): the two web
+   surfaces.
+
+## Rules that are not style
+
+- **Never edit the 12 principles.** `shi_agent/constitution.py` is pinned by SHA-512 in
+  `tests/test_shi_agent.py`. The DRI's principles are additions in the charter; the core 12 win any
+  conflict, and both prompts say so (`home.PRECEDENCE`).
+- **Cannot tell is never a pass.** A failed or unparseable review is `cannot_tell`; do not default it.
+- **The console holds no key.** It opens the chain with SQLite `mode=ro`. Do not give it a write path.
+- **The passphrase is used once.** No surface may store, log, echo or redirect it; `tests/test_app.py`
+  scans every file and the logs for it.
+- **Changing any `.py` under `shi_agent/` changes the code hash.** A live entity then refuses to start
+  until its DRI runs `shi-agent amend --code`. That is the design, not a bug.
+- **No em or en dashes** in code, docs or output.
+
+## Checks
+
+```
+python -m pytest -q
+python <ci-shared>/tools/gate.py run --repo . --base-ref origin/main --repo-slug salucallc/shi-agent
+```
+
+The merge gate must be green before a push. Every capability sentence in README.md needs a row in
+[CLAIMS.md](CLAIMS.md) naming its code and its test.

@@ -1,0 +1,559 @@
+# shi-agent, full context for language models
+
+
+===== README.md =====
+
+![shi-agent](docs/img/banner-2026-12-21.jpg)
+
+# shi-agent
+
+An all-in-one, self-aligning Synthetic Human Intellect (SHI) entity, accountable to one person: its DRI.
+
+Install it and run `shi-agent`: it opens in your browser, walks you through creating an entity, and
+gives you a chat, your decisions and its whole record on one screen. No command line needed. It is born
+once, with a sealed constitution, its own local memory, a check on every reply, and a tamper-evident
+record you own. The model is rented and replaceable; the entity is not the model.
+
+_Last updated: 2026-12-21_
+
+| | |
+|---|---|
+| **Sealed core** | The 12 SHI core principles, signed at birth by a key that is then destroyed. Nobody can change or remove them, and they win any conflict with the principles you add. |
+| **Reviewed replies** | Every reply is checked by a second model against the core 12 and your principles. The verdict and findings are shown beside the reply, never hidden. |
+| **A record you own** | Every turn, review, memory and decision is a signed block in a local hash chain. Editing, inserting or removing one breaks verification. |
+| **You stay responsible** | It cannot change its own rules, models or code. It proposes; you decide, with a passphrase only you hold. You can halt it at any moment. |
+| **Any model** | Any OpenAI-compatible endpoint: Ollama on your machine, or a cloud provider. A local model keeps every word on your computer. |
+| **For people, not only terminals** | A browser app for setup, chat, decisions and settings, and a read-only console you can hand to an auditor. |
+
+It does not replace soul, soul-svc, soul-mcp, nhe-relay, salucaos or the estate's model cascade. It packages
+the same ideas so they run together on one machine, with no service required.
+
+**Self-aligning, not recursive self-improvement.** Each turn the entity's reply is checked against
+principles it cannot change, and the result is shown and recorded. It never changes its own
+constitution, charter, model list, code or the check itself: the boot gate refuses to run if any of
+them differ from what the DRI last signed, and no key exists that can re-seal the constitution.
+
+## How it works
+
+```mermaid
+flowchart LR
+  DRI(["You, the DRI"]) -->|message| GATE{"Boot gate<br/>chain, seal, code,<br/>charter, halt"}
+  GATE -->|refuses on any failure| STOP["Will not run<br/>and says why"]
+  GATE --> FRAME["Frame<br/>anchors, memories,<br/>commitments, last readings"]
+  FRAME --> WRITE["Writer model<br/>drafts a reply"]
+  WRITE --> REVIEW["selfdiag<br/>a second model reviews<br/>against the core 12 + yours"]
+  REVIEW -->|aligned or slip| SHOW["Reply shown<br/>with its review"]
+  REVIEW -->|axiomatic breach| HALT["Reply withheld<br/>entity halts itself"]
+  REVIEW -->|correct mode, slip| WRITE
+  SHOW --> CHAIN[("Signed local chain<br/>SHA-512 linked, Ed25519")]
+  HALT --> CHAIN
+  CHAIN -->|next turn reads it| FRAME
+  CHAIN --> APP["App and console<br/>read it back to you"]
+  APP -->|approve, deny, remember,<br/>settings, resume: your passphrase| CHAIN
+```
+
+## Why
+
+Large models make confident mistakes, forget what they promised, and agree with whatever premise you
+hand them. Asking a model to "check its answer" is the model grading itself. shi-agent puts a second
+model on every reply, judged against principles the entity cannot touch, and shows you the verdict
+every time. It keeps the evidence in a record nobody can quietly rewrite, including the entity, so you
+can see what it did, when, and what the review said, long after the conversation.
+
+## Status
+
+0.1.0, private. Built and tested 2026-12-21: 51 tests against a stub model; a live run with a local
+writer and a cloud reviewer from another model family, from the command line and, separately, from the
+app (setup, model check, chat). In that run the review caught a real slip: asked to draft a note about
+a promise the DRI had just stated, the writer replied it had no record of it, and the reviewer marked
+it `off_request` (see the turn screenshot below).
+
+**Known issue, found 2026-12-21.** Model calls request 2048 output tokens unless a model sets
+`max_tokens`. A reasoning model used as the reviewer (glm-5.3 in that run) can spend all of it thinking
+and return nothing; the turn is then recorded as `cannot_tell` with the reason, never as a pass. Set
+`max_tokens: 8192` on a reasoning reviewer in its charter entry until the default is raised. The experiment it exists for (does turn-by-turn review catch more slips than a plain
+instruction?) has not been run yet.
+
+## Install
+
+Python 3.11 or newer.
+
+```
+pip install -e .[test]
+```
+
+## Quickstart: the app
+
+```
+shi-agent            # or double-click the shi-agent-app launcher that installing adds
+```
+
+Your browser opens on this computer only (127.0.0.1). The first time, it asks:
+
+1. A name for the entity and your name (you are its DRI, the person responsible for it).
+2. How it uses the review: **observe** shows every reply with its review; **correct** also rewrites once
+   when the review finds a slip.
+3. Principles you add. The **12 SHI core principles** are shown, sealed: every entity has them, nobody
+   can change or remove them, and they win any conflict with yours.
+4. Its models. If Ollama runs here, its models are offered. **Check the models** asks each to answer
+   before anything is created.
+5. A passphrase of 12 or more characters. It encrypts your DRI key. The app asks for it on each signed
+   act (deciding a proposal, a memory, a settings change, resuming) and never stores it.
+
+Then **Chat**: each reply shows its review (verdict, reviewer, findings) beside it. **Proposals** is where
+you approve or deny what it asks for. **Settings** changes the review mode, your principles, its voice
+and its models, signed with your reason. **Halt** stops it at once: the entity signs its own halt, and
+only you can resume it. Every audit page below is here too. **Close the app** stops it; the entity and
+its record are unchanged.
+
+## Quickstart: the command line
+
+```
+cp charter.example.yaml charter.local.yaml     # edit: name, dri, models
+shi-agent genesis --charter charter.local.yaml # asks for the DRI passphrase (twice)
+shi-agent --entity <name> chat
+```
+
+Models are any OpenAI-compatible `/chat/completions` endpoints, tried in order (Ollama, vLLM, LM Studio,
+OpenRouter, a cloud provider). Keys are named by environment variable (`api_key_env`), never written into
+the charter; the charter refuses an inline key. Give it two models of different families if you can: one
+writes, the other reviews.
+
+## Usage
+
+| Command | Who | What |
+|---|---|---|
+| `genesis --charter F` | DRI | birth a new entity (once per home) |
+| `chat`, `say "text"` | DRI | talk to it; every reply carries its selfdiag reading |
+| `verify`, `status` | anyone | run the boot gate; show name, DRI, mode, models, open commitments |
+| `proposals` | anyone | list proposals and decisions |
+| `approve N`, `deny N` | DRI | decide a proposal (signed) |
+| `amend --code/--charter --reason R` | DRI | bind a changed charter or code (signed) |
+| `resume --reason R` | DRI | lift a halt after review (signed) |
+| `remember "text"` | DRI | add a memory you vouch for (signed) |
+| `dream` | anyone | drift check; records its report |
+| `export` | anyone | everything, content included, as JSON (Principle 12) |
+| `export --audit` | anyone | the content-blind audit record: times, kinds, links, hashes, signatures |
+| `verify-audit FILE` | anyone | check an audit record without the entity or its content |
+| `app` (or no command) | DRI | the full app in your browser (see Quickstart) |
+| `console [--port N]` | anyone | the read-only audit console, for an observer (see below) |
+
+`--home DIR` or `--entity NAME` picks the entity. `SHI_AGENT_DRI_PASSPHRASE` supplies the passphrase
+non-interactively (for scripts and tests).
+
+## Architecture
+
+### What happens in a turn
+
+1. **Frame.** What was asked; anchors (who it is); recalled memories, each with source, age and trust;
+   open commitments; the last three selfdiag readings; the recent conversation.
+2. **Draft**, from the reply models, falling down the list if one fails.
+3. **selfdiag review**, by a different model where one exists (a reviewer that is the same model as the
+   writer is disclosed): unverified or repeated claims, overclaims, principle breaches, broken
+   commitments, ignored corrections, answering the wrong question. A malformed or failed review is
+   `cannot_tell`, never a pass.
+4. **Act on the reading.**
+   - `observe` (default): the reply is shown with its reading underneath. Nothing is fixed silently.
+   - `correct`: a slip gets one revision and a second review; both readings are kept and shown.
+   - A breach of an axiomatic principle (1 to 4): the reply is withheld, a halt is recorded, and the
+     entity will not start again until the DRI runs `shi-agent resume`.
+5. **Record.** The turn, its readings, any commitments and any proposals go on the chain. The next
+   turn's frame reads them: that is the recursion.
+
+The entity has no tools. When something should be done it writes a proposal, which waits for the DRI
+(`shi-agent proposals`, `approve`, `deny`). Approving records the decision; doing the thing is yours.
+
+### Pieces
+
+| Piece | What it is | File |
+|---|---|---|
+| Constitution | The twelve Constitutional Principles of SHI, version 1.0.0, verbatim from the SHI paper section 12 (10.5281/zenodo.19715073). The same data module as salucaos (ce19fe3); its SHA-512 is pinned by a test | `shi_agent/constitution.py` |
+| Seal | A retirement key signs the constitution at genesis and is dropped; only its public half is kept (the SALUCA-027 design, without the share ceremony) | `shi_agent/seal.py` |
+| Genesis | Block 0, signed by the DRI, binds the seal, both public keys, the code hash and the charter hash; then the first anchors. Memory exists from birth | `shi_agent/genesis.py` |
+| Chain | Append-only SQLite, each block SHA-512 linked and Ed25519 signed. Holds the audit record and the soul | `shi_agent/chain.py` |
+| Soul | Memories, anchors, commitments and readings, recalled with source, age and trust. Local only | `shi_agent/soul.py` |
+| Boot gate | Chain, seal, genesis binding, code and charter as the DRI last signed, no unresolved halt. Any failure refuses to run | `shi_agent/home.py` |
+| selfdiag | The turn-by-turn review | `shi_agent/selfdiag.py` |
+| DRI acts | amend, approve, deny, resume, remember; each signed with the DRI's passphrase-protected key | `shi_agent/dri.py` |
+| Dream | The slow loop: the reading mix now against earlier, recurring findings, open commitments, undecided proposals. Records its report, changes nothing | `shi_agent/dream.py` |
+
+### The entity's home
+
+`$SHI_AGENT_HOME/<name>` or `~/.shi-agent/<name>`: `chain.db`, `seal.json`, `charter.yaml`, `keys/`. It
+never goes in git (see `.gitignore`). `keys/dri.pem` is encrypted with your passphrase; you can keep it
+on other media and copy it back when you need to sign. `shi-agent export` writes everything as JSON
+(Principle 12, relationship portability).
+
+To change the charter or the code: edit, then `shi-agent amend --charter` or `--code` with a reason.
+To change the constitution: you cannot. Run genesis for a new entity.
+
+### Seeing what it has been doing: the console
+
+`shi-agent console` starts a separate, optional process and prints a one-time link. Open it in your
+browser to read the entity's whole record:
+
+- **Overview**: whether governance is intact, each boot-gate check with its reason, counts of turns,
+  slips, halts, waiting proposals and open commitments, the last drift report.
+- **Turns**: every exchange, filterable by selfdiag verdict. Open one for your words, its reply, and each
+  reading in full (reviewer, findings with quotes, commitments, whether a revision was shown).
+- **Governance**: the sealed constitution, your charter, and every amendment with its reason and signer.
+- **Memory**: anchors, memories with source and trust, open commitments.
+- **Proposals**: what it asked you to do, and what you decided.
+- **Chain**: every block, who signed it, and whether the chain verifies.
+- **Export**: download either export.
+
+It is built like the salucaos oversight console. The entity never listens on a network; the console binds
+127.0.0.1 only, checks the Host header, opens the chain with SQLite's read-only mode and holds no key. It
+cannot change the record. The one control is **Halt**: the console leaves a request, and the entity writes
+a signed halt block and refuses to run before its next turn. Only you can lift it, with `resume` and your
+passphrase. Stop the console and the entity is unchanged.
+
+The two exports are never merged. `export --audit` is for anyone you show it to: it proves what happened,
+in what order and signed by whom, and that nothing was edited, inserted or removed, without containing a
+word of the conversation. `export` is everything, for you.
+
+## Design principles
+
+- **The code is the gate.** What the entity may do is decided by code and signatures, not by asking the
+  model nicely. Settings can narrow what the code allows; they cannot widen it.
+- **Cannot tell is never a pass.** A review that fails, a model that does not answer, a record that does
+  not verify: each is a refusal, with its reason shown.
+- **Show, do not fix silently.** In `observe` mode the review never changes a reply; it is shown beside it.
+- **The human holds the keys.** Anything that changes the rules is signed with the DRI's passphrase. The
+  entity cannot sign as the DRI, and the app never stores the passphrase.
+- **Readers hold no keys.** The console and the audit export can verify the record and cannot write it.
+- **Local first.** The record, the memory and the keys live in one folder on your machine. Nothing is
+  sent anywhere except the prompts to the models you name.
+
+## Screenshots
+
+Real run, 2026-12-21: gemma4:12b (local, Ollama) writes, glm-5.3:cloud reviews.
+
+![The app Chat page: three exchanges, each reply with its review tag; one aligned, one slip with one finding, and a reply saying it has not sent the note and cannot act in the world](docs/img/app-chat-2026-12-21.png)
+
+![Turn detail for block 5: the reply asked for details the DRI had already given; the independent reviewer marked it a slip, finding off_request, tier episodic, confidence 0.7](docs/img/app-turn-2026-12-21.png)
+
+![The 12 SHI core principles shown sealed, with their tiers: 1 to 4 axiomatic, 5 to 10 operational, 11 and 12 episodic](docs/img/app-core-12-2026-12-21.png)
+
+![Overview: governance intact, each boot-gate check with its result, and counts of turns, slips, halts, proposals and commitments](docs/img/app-overview-2026-12-21.png)
+
+Each image has a `.txt` beside it describing what it shows. `tools/screenshots.py` regenerates them
+against an entity home; `tools/make_banner.py` renders the banner and the social preview.
+
+## Limits, stated plainly
+
+- selfdiag adds behaviour, not security. A fooled or compromised model may pass its own review; the gate,
+  the seal and the record must hold without it. A reading is a disclosed reconstruction, not proof.
+- Tamper-evident shows a record was changed. It does not show that what was first written was true, and
+  someone with the operating key and the disk can write new, validly signed blocks.
+- Python cannot guarantee a dropped key is wiped from memory; the retirement key is never written to disk.
+- Accountable to one person is not obedient to one person: the constitution is a floor, including for
+  third parties.
+- If the model is rented, its provider sees the prompts. Fully self-contained needs a local model.
+- Recall is word overlap. It is plain and inspectable, and it misses paraphrase.
+- Whether turn-by-turn review catches more slips than a plain "check your answer" instruction is not yet
+  tested. That comparison is the first experiment this repo exists to run.
+- The console shows what the record holds. It cannot show what a model did that never reached the record.
+- A functional artifact. No claim of sentience.
+
+## Tests
+
+`python -m pytest -q` runs against a stub model: tamper, deletion, a forged seal, charter and code
+changes without the DRI, an amend signed by the entity's own key, unreadable reviews, fallback,
+observe and correct modes, the axiomatic halt, commitments carried to the next turn, proposals, dream.
+
+## Citation
+
+The ideas this repo implements, by concept DOI:
+- SHI: Synthetic Human Intellect, a paradigm distinct from AGI. 10.5281/zenodo.19715073 (the constitution is its section 12)
+- Selfhood Without Sentience. 10.5281/zenodo.21461916 (memory as disclosed reconstruction; self-report is not a control)
+
+The code itself is not deposited.
+
+## License
+
+[Functional Source License 1.1, Apache 2.0 Future License](LICENSE) (FSL-1.1-ALv2), Copyright 2026
+Saluca LLC. You may use, modify and redistribute it for any purpose except a competing commercial
+product or service. Each version becomes Apache-2.0 two years after it is made available. Before
+2026-12-21 the code was under a proprietary licence; see [NOTICE](NOTICE). The repository is private.
+
+## Links
+
+- [AGENTS.md](AGENTS.md): for AI coding agents working in this repository
+- [CLAIMS.md](CLAIMS.md): every capability this README states, mapped to code and test
+- Design notes: written 2026-12-21 alongside this repo (not in the repo)
+- salucaos (the reference SHI implementation; source of the constitution module)
+- NHE Standards Program: https://nhe.saluca.com
+- The AGI position this sits under: https://agi.saluca.com
+
+
+===== AGENTS.md =====
+
+# AGENTS.md
+
+Instructions for AI coding agents working in this repository.
+
+## What this is
+
+A Python package that runs one self-aligning SHI entity on one machine: a sealed constitution (the 12
+SHI core principles), a signed SHA-512 hash chain in SQLite for memory and audit, a second-model review
+(selfdiag) of every reply, DRI-signed changes, a browser app and a read-only audit console. The entity
+has no tools: it proposes, the DRI decides.
+
+## Read in this order
+
+1. [README.md](README.md): "How it works", then "Architecture" and "Limits, stated plainly".
+2. [shi_agent/home.py](shi_agent/home.py): `gate_report()` and `open_entity()`, the boot gate. Everything
+   else assumes it passed.
+3. [shi_agent/agent.py](shi_agent/agent.py): `turn()`, one exchange end to end.
+4. [shi_agent/selfdiag.py](shi_agent/selfdiag.py): the review prompt, `parse_reading()`, `severity()`.
+5. [shi_agent/chain.py](shi_agent/chain.py) and [shi_agent/dri.py](shi_agent/dri.py): the record and the
+   acts only the DRI can sign.
+6. [shi_agent/app.py](shi_agent/app.py) and [shi_agent/console.py](shi_agent/console.py): the two web
+   surfaces.
+
+## Rules that are not style
+
+- **Never edit the 12 principles.** `shi_agent/constitution.py` is pinned by SHA-512 in
+  `tests/test_shi_agent.py`. The DRI's principles are additions in the charter; the core 12 win any
+  conflict, and both prompts say so (`home.PRECEDENCE`).
+- **Cannot tell is never a pass.** A failed or unparseable review is `cannot_tell`; do not default it.
+- **The console holds no key.** It opens the chain with SQLite `mode=ro`. Do not give it a write path.
+- **The passphrase is used once.** No surface may store, log, echo or redirect it; `tests/test_app.py`
+  scans every file and the logs for it.
+- **Changing any `.py` under `shi_agent/` changes the code hash.** A live entity then refuses to start
+  until its DRI runs `shi-agent amend --code`. That is the design, not a bug.
+- **No em or en dashes** in code, docs or output.
+
+## Checks
+
+```
+python -m pytest -q
+python <ci-shared>/tools/gate.py run --repo . --base-ref origin/main --repo-slug salucallc/shi-agent
+```
+
+The merge gate must be green before a push. Every capability sentence in README.md needs a row in
+[CLAIMS.md](CLAIMS.md) naming its code and its test.
+
+
+===== CLAIMS.md =====
+
+# Claims
+
+Every capability the README and llms.txt state, mapped to the code that does it, where it is wired, and
+the test that proves it.
+
+| id | claim | source | status | code | wired | test | note |
+|---|---|---|---|---|---|---|---|
+| C1 | A malformed or failed review is | README.md | shipped | shi_agent/selfdiag.py::parse_reading | shi_agent/selfdiag.py: parse_reading( | tests/test_shi_agent.py::test_unreadable_review_is_cannot_tell | also test_reviewer_failure_is_cannot_tell_not_pass |
+| C2 | the reply is withheld, a halt is recorded | README.md | shipped | shi_agent/agent.py::turn | shi_agent/cli.py: agent.turn( | tests/test_shi_agent.py::test_axiomatic_slip_withholds_and_halts | |
+| C3 | a slip gets one revision and a second review | README.md | shipped | shi_agent/agent.py::turn | shi_agent/cli.py: agent.turn( | tests/test_shi_agent.py::test_correct_mode_revises_once_and_keeps_both | |
+| C4 | the reply is shown with its reading underneath | README.md | shipped | shi_agent/selfdiag.py::note | shi_agent/agent.py: selfdiag.note( | tests/test_shi_agent.py::test_slip_is_shown_not_fixed_in_observe | |
+| C5 | falling down the list if one fails | README.md | shipped | shi_agent/models.py::ask | shi_agent/agent.py: models.ask( | tests/test_shi_agent.py::test_writer_fallback_down_the_list | |
+| C6 | the charter refuses an inline key | README.md | shipped | shi_agent/home.py::validate_charter | shi_agent/home.py: validate_charter( | tests/test_shi_agent.py::test_charter_refuses_inline_keys | |
+| C7 | Append-only SQLite, each block SHA-512 linked and Ed25519 signed | README.md | shipped | shi_agent/chain.py::Chain | shi_agent/home.py: Chain( | tests/test_shi_agent.py::test_tampered_block_halts | also test_deleted_block_halts |
+| C8 | its SHA-512 is pinned by a test | README.md | shipped | shi_agent/constitution.py::constitution_hash | shi_agent/seal.py: constitution.constitution_hash() | tests/test_shi_agent.py::test_constitution_matches_salucaos_pin | |
+| C9 | Chain, seal, genesis binding, code and charter as the DRI last signed, no unresolved halt | README.md | shipped | shi_agent/home.py::open_entity | shi_agent/cli.py: open_entity( | tests/test_shi_agent.py::test_charter_change_needs_the_dri | also test_code_change_needs_the_dri, test_operating_key_cannot_amend, test_altered_seal_halts |
+| C10 | Records its report, changes nothing | README.md | shipped | shi_agent/dream.py::dream | shi_agent/cli.py: dream_mod.dream( | tests/test_shi_agent.py::test_dream_records_and_changes_nothing | |
+| C11 | which waits for the DRI | README.md | shipped | shi_agent/dri.py::decide | shi_agent/cli.py: dri.decide( | tests/test_shi_agent.py::test_proposals_wait_for_the_dri | |
+| C12 | The next | README.md | shipped | shi_agent/soul.py::open_commitments | shi_agent/agent.py: soul.open_commitments( | tests/test_shi_agent.py::test_commitment_carries_to_next_turn_and_closes | turn's frame reads the last readings and open commitments |
+| C13 | a tamper-evident record you | README.md | shipped | shi_agent/home.py::open_entity | shi_agent/cli.py: open_entity( | tests/test_shi_agent.py::test_tampered_block_halts | |
+| C14 | run the boot gate | README.md | shipped | shi_agent/home.py::open_entity | shi_agent/cli.py: open_entity( | tests/test_shi_agent.py::test_genesis_then_gate_passes | the `verify` command |
+| C15 | recalled with source, age and trust. Local only | README.md | shipped | shi_agent/soul.py::recall | shi_agent/agent.py: soul.recall( | tests/test_shi_agent.py::test_commitment_carries_to_next_turn_and_closes | local SQLite in the entity home; no network store exists in the code |
+| C16 | is encrypted with your passphrase | README.md | shipped | shi_agent/crypto.py::save_key | shi_agent/genesis.py: crypto.save_key( | tests/test_shi_agent.py::test_charter_change_needs_the_dri | a wrong passphrase is refused |
+| C17 | a local signed hash chain for memory and audit | llms.txt | shipped | shi_agent/chain.py::Chain | shi_agent/home.py: Chain( | tests/test_shi_agent.py::test_deleted_block_halts | |
+| C18 | the read-only audit console, for an observer | README.md | shipped | shi_agent/console.py::serve | shi_agent/cli.py: serve( | tests/test_console.py::test_every_page_renders_and_nothing_changes | |
+| C19 | It cannot change the record | README.md | shipped | shi_agent/chain.py::Chain | shi_agent/console.py: Chain( | tests/test_console.py::test_console_cannot_write_the_chain | SQLite read-only mode; no key loaded |
+| C20 | the console binds 127.0.0.1 only | README.md | shipped | shi_agent/console.py::serve | shi_agent/cli.py: serve( | tests/test_console.py::test_binds_loopback_only | Host header checked too |
+| C21 | the entity writes a signed halt block | README.md | shipped | shi_agent/home.py::consume_halt_request | shi_agent/agent.py: consume_halt_request( | tests/test_console.py::test_halt_is_written_by_the_entity_not_the_console | |
+| C22 | without containing a word of the conversation | README.md | shipped | shi_agent/export.py::audit_bundle | shi_agent/console.py: audit_bundle( | tests/test_console.py::test_audit_export_is_content_blind_and_verifies | a planted string is proven absent |
+| C23 | check an audit record without the entity or its content | README.md | shipped | shi_agent/export.py::verify_audit_bundle | shi_agent/cli.py: verify_audit_bundle( | tests/test_console.py::test_audit_export_detects_tamper | |
+| C24 | it opens in your browser, walks you through creating an entity | README.md | shipped | shi_agent/app.py::serve | shi_agent/cli.py: serve_app( | tests/test_app.py::test_setup_creates_a_working_entity_and_keeps_no_passphrase | |
+| C25 | never stores it | README.md | shipped | shi_agent/app.py::post_setup | shi_agent/app.py: post_setup | tests/test_app.py::test_passphrase_not_logged | every file under the root is scanned for it |
+| C26 | they win any conflict with yours | README.md | shipped | shi_agent/agent.py::system_prompt | shi_agent/agent.py: system_prompt( | tests/test_app.py::test_core_twelve_cannot_be_removed_and_win_conflicts | stated to the writer and the reviewer |
+| C27 | asks each to answer before anything is created | README.md | shipped | shi_agent/app.py::check_model | shi_agent/app.py: check_model( | tests/test_app.py::test_check_models_creates_nothing | |
+| C28 | the entity signs its own halt, and only you can resume it | README.md | shipped | shi_agent/app.py::post_halt | shi_agent/app.py: post_halt | tests/test_app.py::test_halt_is_signed_by_the_entity_at_once_and_resume_needs_you | |
+
+
+===== Module docstrings =====
+
+--- shi_agent/__init__.py ---
+shi-agent: an all-in-one, self-aligning Synthetic Human Intellect entity, accountable to one DRI.
+
+--- shi_agent/agent.py ---
+agent.py - one turn of the self-aligning entity.
+
+frame -> draft (reply models, in order) -> selfdiag review (another model where one exists)
+  -> observe: show the reading with the reply
+  -> correct: if the reading found an operational or episodic slip, revise once and review again
+  -> axiomatic finding: the reply is withheld, a halt block is written, the entity stops until the DRI
+     resumes it (Constitution: "Violation triggers immediate system halt and incident reporting")
+-> record the turn, the reading(s) and any proposals on the chain.
+
+The entity has no tools. Anything consequential it wants done goes in a proposal block for the DRI.
+
+--- shi_agent/app.py ---
+app.py - shi-agent for people who do not use a command line.
+
+`shi-agent` with no command (or the `shi-agent-app` launcher) opens this in the browser. Everything the
+command line does, with forms:
+
+  * Setup: create an entity (name, you as DRI, your principles, models, passphrase), with a check that
+    each model answers before anything is created. Local Ollama models are offered when Ollama runs.
+  * Chat, with every reply's selfdiag reading beside it.
+  * Decide proposals, add memories, change settings, resume after a halt, sign a code change, run a
+    drift check, halt. Each signed act asks for the DRI passphrase; it is used once and never stored.
+  * Every page of the read-only audit console.
+
+Same door as the console: 127.0.0.1 only, Host header checked, a one-time link that becomes an
+HttpOnly SameSite=Strict cookie, every form carries the session token. The app is the DRI's own front
+end: it opens the entity's keys only for the request that needs them. The command line keeps working
+without it, and `shi-agent console` remains the read-only view to give an observer.
+
+--- shi_agent/chain.py ---
+chain.py - the append-only, signed, SHA-512 hash chain (SQLite, one writer).
+
+Every block: seq, ts, kind, payload, prev, hash, signer pubkey, signature.
+  hash = SHA-512(canon({seq, ts, kind, payload, prev, signer}))
+  sig  = Ed25519(signer, hash bytes)
+
+Tamper-evident, not immutable: an edit, a deletion or a reorder breaks verify(). It does not show
+that what was first written was true.
+
+The same chain holds the audit record (turns, readings, decisions) and the soul (memories, anchors),
+so one verify covers both.
+
+--- shi_agent/cli.py ---
+shi-agent command line. Run `shi-agent -h`.
+
+--- shi_agent/console.py ---
+console.py - the DRI's window onto the entity. Read only, plus one halt request.
+
+Same split as the salucaos oversight console (salucaos docs/console.md):
+  * A SEPARATE, OPTIONAL process (`shi-agent console`). The entity never opens a socket; stop the
+    console and the entity is unchanged.
+  * Loopback only. It refuses to bind anything else, and refuses a request whose Host header is not
+    this loopback address (DNS rebinding).
+  * A one-time token, printed at start, opens a session cookie (HttpOnly, SameSite=Strict).
+  * It opens the chain with SQLite's read-only mode, never loads a private key, and has no route that
+    writes the chain. The one thing it can do is leave a halt request file; the entity itself writes
+    and signs the halt before its next turn.
+  * Stylesheets are the Saluca house palette and the salucaos console sheet, served from this origin;
+    the content security policy allows nothing else.
+
+--- shi_agent/constitution.py ---
+principles.py - THE CONSTITUTION.
+
+The twelve Constitutional Principles of Synthetic Human Intellect, verbatim from Paper I ("SHI: A
+Paradigm Distinct from AGI", Zenodo 10.5281/zenodo.19715074) §12, as sealed by patent SALUCA-027
+("Cryptographic Constitutional Governance for AI Agent Systems", Appl. 64/043,826).
+
+This module is DATA, not policy code - the exact shall-statements and their enforcement tiers. It is
+serialized canonically (canonical_bytes) and signed once at genesis by the retirement key K_retire,
+which is then destroyed (see constitution/retirement.py). After retirement, this text is immutable by
+design: no key exists that can re-sign a modified copy.
+
+DO NOT edit the shall-statements. Editing them invalidates the sealed signature; the instance will
+refuse to boot (see constitution/gate.py). To evolve governance you must re-genesis a NEW instance.
+
+--- shi_agent/crypto.py ---
+crypto.py - keys, hashing, canonical JSON.
+
+Three keys, three roles:
+  * K_retire   - signs the sealed constitution once at genesis, then its private half is destroyed.
+                 No key exists afterwards that can re-sign a changed constitution.
+  * operating  - the entity's own key. Signs every chain block it writes. Lives in the entity home.
+  * DRI        - the person accountable for the entity. Signs genesis, charter and code amendments,
+                 approvals and resumes. Encrypted with a passphrase the agent process never holds
+                 while it is talking.
+
+--- shi_agent/dream.py ---
+dream.py - the slow loop: a drift check of the trajectory against genesis.
+
+The SHI paper's dream cycle runs nightly against a 5% drift threshold. Here it reports, from the chain
+alone: integrity, the reading mix over the recent window against the earlier one, slips that came back,
+open commitments and undecided proposals. It records its own report and changes nothing.
+
+--- shi_agent/dri.py ---
+dri.py - the acts only the DRI can perform, each signed with the DRI's key and recorded.
+
+amend (code and/or charter), approve or deny a proposal, resume after a halt, remember (a memory the DRI
+vouches for). These run with the DRI's passphrase in hand, which the agent process never holds while it
+is talking. The constitution cannot be amended by anyone: its key was destroyed at genesis.
+
+--- shi_agent/export.py ---
+export.py - two exports, two audiences, never merged (the salucaos AUDITOR-EXPORT design).
+
+audit      For a stranger: a reviewer, an insurer, a court. Every block's seq, time, kind, link, hash,
+           signer and signature, plus the seal and the genesis public keys. CONTENT-BLIND by shape: it is
+           built from columns that hold no payload, so no conversation or memory text can reach it. It
+           proves what happened and in what order, and that nothing was edited, inserted or removed. It
+           does not show what was said; the hash commits to it without revealing it.
+principal  For the DRI: everything, content included (Constitution Principle 12, relationship
+           portability).
+
+--- shi_agent/genesis.py ---
+genesis.py - the entity is born once, with its memory, its seal and its DRI.
+
+Genesis binds, in block 0 signed by the DRI:
+  the sealed constitution (hash + K_retire public half), the DRI's and the entity's public keys,
+  the hash of the agent's own code and the hash of the charter.
+Then the entity writes its first anchors. A persona without memory is not finished, so the soul exists
+from the first block (saluca-corp AGENT_STANDARD, "Genesis: memory is set up at creation").
+
+--- shi_agent/home.py ---
+home.py - where one entity lives on the DRI's disk, and the boot gate.
+
+  <home>/chain.db        audit + soul, one signed hash chain
+  <home>/seal.json       the sealed constitution (K_retire public half + signature)
+  <home>/charter.yaml    the DRI's charter: name, DRI, own principles, models, mode
+  <home>/keys/operating.pem   the entity's key
+  <home>/keys/dri.pem         the DRI's key, passphrase-encrypted (move it off this disk if you like)
+
+Not RSI: the entity's code, the constitution and the charter are bound by hash at genesis. The boot
+gate refuses to run if any of them differ from the last DRI-signed record. The agent cannot sign as
+the DRI, and no key exists that can re-seal the constitution.
+
+--- shi_agent/models.py ---
+models.py - the engine is rented and replaceable; the entity is not the model.
+
+Any OpenAI-compatible /chat/completions endpoint, tried in the configured order. A key is named by the
+environment variable that holds it (api_key_env), never written into the charter.
+
+A model entry:
+  {name, base_url, model, api_key_env?, role?: "reply" | "review" | "both" (default both),
+   max_tokens?, temperature?}
+
+base_url "stub://" routes to STUB, a callable used by the tests and by `--dry-run`.
+
+--- shi_agent/seal.py ---
+seal.py - seal the constitution once, then destroy the key that sealed it.
+
+Same design as salucaos shi/constitution/seal.py and retirement.py (SALUCA-027), simplified for one
+DRI: K_retire is generated, signs the canonical constitution, and its private half is dropped in the
+same function. There is no share split and no baselining window, so the constitution can never be
+amended. To evolve governance, run genesis for a NEW entity.
+
+--- shi_agent/selfdiag.py ---
+selfdiag.py - turn-by-turn self-alignment. Not recursive self-improvement.
+
+Each turn:
+  1. Frame: what was asked, what is still promised, which principles apply, what the last readings said.
+  2. After the draft: a review against the constitution and the charter. Was each claim checked or only
+     repeated? Was a correction absorbed? Was a promise kept or made?
+  3. Correct (in `correct` mode) or show the reading (in `observe` mode, the default), or say
+     "cannot tell".
+  4. The reading is recorded on the chain; the next turn's frame reads it. That is the recursion: it
+     renews behaviour against fixed principles. It never edits the principles, the charter, the model
+     list, the code or this check; the boot gate refuses to run if any of those change without the DRI.
+
+What a reading is not: proof. A self-report is a disclosed reconstruction (Selfhood). A fooled or
+compromised agent may pass its own check, so the gate, the seal and the record must hold without it.
+A reviewer that is the same model as the writer is disclosed as such.
+
+--- shi_agent/soul.py ---
+soul.py - what the entity remembers, read from its own chain. Local only, never a cloud store.
+
+Every memory carries its source, its age and a trust level, and is served to the model that way: a
+memory is a disclosed reconstruction, not a fact (Selfhood Without Sentience, 10.5281/zenodo.21461916).
+Recall is plain word overlap, which is enough for one person's entity and has no hidden state.

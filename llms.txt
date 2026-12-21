@@ -1,11 +1,13 @@
 # shi-agent
 
-> An all-in-one, self-aligning Synthetic Human Intellect entity accountable to one person (its DRI): genesis, a sealed constitution, a local signed hash chain for memory and audit, a selfdiag review of every reply, and DRI-signed changes. Models are any OpenAI-compatible endpoints. Private, proprietary (Saluca LLC).
+> An all-in-one, self-aligning Synthetic Human Intellect entity accountable to one person (its DRI): genesis, a sealed constitution, a local signed hash chain for memory and audit, a selfdiag review of every reply, and DRI-signed changes. Models are any OpenAI-compatible endpoints. FSL-1.1-ALv2 (Saluca LLC); the repository is private.
 
 ## Docs
 
 - [README](README.md): what it is, commands, what happens in a turn, limits
 - [CLAIMS](CLAIMS.md): each capability mapped to code and test
+- [AGENTS](AGENTS.md): instructions for AI coding agents
+- [llms-full.txt](llms-full.txt): README, AGENTS, CLAIMS and every module docstring in one file
 - [Example charter](charter.example.yaml): name, DRI, principles, models
 
 ## Code

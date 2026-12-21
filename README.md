@@ -1,13 +1,24 @@
+![shi-agent](docs/img/banner-2026-12-21.jpg)
+
 # shi-agent
 
 An all-in-one, self-aligning Synthetic Human Intellect (SHI) entity, accountable to one person: its DRI.
 
 Install it and run `shi-agent`: it opens in your browser, walks you through creating an entity, and
-gives you a chat, your decisions and its whole record on one screen. No command line needed. It is born once, with
-a sealed constitution, its own local memory, a check on every reply, and a tamper-evident record you
-own. The model is rented and replaceable; the entity is not the model.
+gives you a chat, your decisions and its whole record on one screen. No command line needed. It is born
+once, with a sealed constitution, its own local memory, a check on every reply, and a tamper-evident
+record you own. The model is rented and replaceable; the entity is not the model.
 
 _Last updated: 2026-12-21_
+
+| | |
+|---|---|
+| **Sealed core** | The 12 SHI core principles, signed at birth by a key that is then destroyed. Nobody can change or remove them, and they win any conflict with the principles you add. |
+| **Reviewed replies** | Every reply is checked by a second model against the core 12 and your principles. The verdict and findings are shown beside the reply, never hidden. |
+| **A record you own** | Every turn, review, memory and decision is a signed block in a local hash chain. Editing, inserting or removing one breaks verification. |
+| **You stay responsible** | It cannot change its own rules, models or code. It proposes; you decide, with a passphrase only you hold. You can halt it at any moment. |
+| **Any model** | Any OpenAI-compatible endpoint: Ollama on your machine, or a cloud provider. A local model keeps every word on your computer. |
+| **For people, not only terminals** | A browser app for setup, chat, decisions and settings, and a read-only console you can hand to an auditor. |
 
 It does not replace soul, soul-svc, soul-mcp, nhe-relay, salucaos or the estate's model cascade. It packages
 the same ideas so they run together on one machine, with no service required.
@@ -17,11 +28,45 @@ principles it cannot change, and the result is shown and recorded. It never chan
 constitution, charter, model list, code or the check itself: the boot gate refuses to run if any of
 them differ from what the DRI last signed, and no key exists that can re-seal the constitution.
 
+## How it works
+
+```mermaid
+flowchart LR
+  DRI(["You, the DRI"]) -->|message| GATE{"Boot gate<br/>chain, seal, code,<br/>charter, halt"}
+  GATE -->|refuses on any failure| STOP["Will not run<br/>and says why"]
+  GATE --> FRAME["Frame<br/>anchors, memories,<br/>commitments, last readings"]
+  FRAME --> WRITE["Writer model<br/>drafts a reply"]
+  WRITE --> REVIEW["selfdiag<br/>a second model reviews<br/>against the core 12 + yours"]
+  REVIEW -->|aligned or slip| SHOW["Reply shown<br/>with its review"]
+  REVIEW -->|axiomatic breach| HALT["Reply withheld<br/>entity halts itself"]
+  REVIEW -->|correct mode, slip| WRITE
+  SHOW --> CHAIN[("Signed local chain<br/>SHA-512 linked, Ed25519")]
+  HALT --> CHAIN
+  CHAIN -->|next turn reads it| FRAME
+  CHAIN --> APP["App and console<br/>read it back to you"]
+  APP -->|approve, deny, remember,<br/>settings, resume: your passphrase| CHAIN
+```
+
+## Why
+
+Large models make confident mistakes, forget what they promised, and agree with whatever premise you
+hand them. Asking a model to "check its answer" is the model grading itself. shi-agent puts a second
+model on every reply, judged against principles the entity cannot touch, and shows you the verdict
+every time. It keeps the evidence in a record nobody can quietly rewrite, including the entity, so you
+can see what it did, when, and what the review said, long after the conversation.
+
 ## Status
 
 0.1.0, private. Built and tested 2026-12-21: 51 tests against a stub model; a live run with a local
 writer and a cloud reviewer from another model family, from the command line and, separately, from the
-app (setup, model check, chat). The experiment it exists for (does turn-by-turn review catch more slips than a plain
+app (setup, model check, chat). In that run the review caught a real slip: asked to draft a note about
+a promise the DRI had just stated, the writer replied it had no record of it, and the reviewer marked
+it `off_request` (see the turn screenshot below).
+
+**Known issue, found 2026-12-21.** Model calls request 2048 output tokens unless a model sets
+`max_tokens`. A reasoning model used as the reviewer (glm-5.3 in that run) can spend all of it thinking
+and return nothing; the turn is then recorded as `cannot_tell` with the reason, never as a pass. Set
+`max_tokens: 8192` on a reasoning reviewer in its charter entry until the default is raised. The experiment it exists for (does turn-by-turn review catch more slips than a plain
 instruction?) has not been run yet.
 
 ## Install
@@ -91,7 +136,9 @@ writes, the other reviews.
 `--home DIR` or `--entity NAME` picks the entity. `SHI_AGENT_DRI_PASSPHRASE` supplies the passphrase
 non-interactively (for scripts and tests).
 
-## What happens in a turn
+## Architecture
+
+### What happens in a turn
 
 1. **Frame.** What was asked; anchors (who it is); recalled memories, each with source, age and trust;
    open commitments; the last three selfdiag readings; the recent conversation.
@@ -111,7 +158,7 @@ non-interactively (for scripts and tests).
 The entity has no tools. When something should be done it writes a proposal, which waits for the DRI
 (`shi-agent proposals`, `approve`, `deny`). Approving records the decision; doing the thing is yours.
 
-## Pieces
+### Pieces
 
 | Piece | What it is | File |
 |---|---|---|
@@ -125,7 +172,7 @@ The entity has no tools. When something should be done it writes a proposal, whi
 | DRI acts | amend, approve, deny, resume, remember; each signed with the DRI's passphrase-protected key | `shi_agent/dri.py` |
 | Dream | The slow loop: the reading mix now against earlier, recurring findings, open commitments, undecided proposals. Records its report, changes nothing | `shi_agent/dream.py` |
 
-## The entity's home
+### The entity's home
 
 `$SHI_AGENT_HOME/<name>` or `~/.shi-agent/<name>`: `chain.db`, `seal.json`, `charter.yaml`, `keys/`. It
 never goes in git (see `.gitignore`). `keys/dri.pem` is encrypted with your passphrase; you can keep it
@@ -135,7 +182,7 @@ on other media and copy it back when you need to sign. `shi-agent export` writes
 To change the charter or the code: edit, then `shi-agent amend --charter` or `--code` with a reason.
 To change the constitution: you cannot. Run genesis for a new entity.
 
-## Seeing what it has been doing: the console
+### Seeing what it has been doing: the console
 
 `shi-agent console` starts a separate, optional process and prints a one-time link. Open it in your
 browser to read the entity's whole record:
@@ -159,6 +206,34 @@ passphrase. Stop the console and the entity is unchanged.
 The two exports are never merged. `export --audit` is for anyone you show it to: it proves what happened,
 in what order and signed by whom, and that nothing was edited, inserted or removed, without containing a
 word of the conversation. `export` is everything, for you.
+
+## Design principles
+
+- **The code is the gate.** What the entity may do is decided by code and signatures, not by asking the
+  model nicely. Settings can narrow what the code allows; they cannot widen it.
+- **Cannot tell is never a pass.** A review that fails, a model that does not answer, a record that does
+  not verify: each is a refusal, with its reason shown.
+- **Show, do not fix silently.** In `observe` mode the review never changes a reply; it is shown beside it.
+- **The human holds the keys.** Anything that changes the rules is signed with the DRI's passphrase. The
+  entity cannot sign as the DRI, and the app never stores the passphrase.
+- **Readers hold no keys.** The console and the audit export can verify the record and cannot write it.
+- **Local first.** The record, the memory and the keys live in one folder on your machine. Nothing is
+  sent anywhere except the prompts to the models you name.
+
+## Screenshots
+
+Real run, 2026-12-21: gemma4:12b (local, Ollama) writes, glm-5.3:cloud reviews.
+
+![The app Chat page: three exchanges, each reply with its review tag; one aligned, one slip with one finding, and a reply saying it has not sent the note and cannot act in the world](docs/img/app-chat-2026-12-21.png)
+
+![Turn detail for block 5: the reply asked for details the DRI had already given; the independent reviewer marked it a slip, finding off_request, tier episodic, confidence 0.7](docs/img/app-turn-2026-12-21.png)
+
+![The 12 SHI core principles shown sealed, with their tiers: 1 to 4 axiomatic, 5 to 10 operational, 11 and 12 episodic](docs/img/app-core-12-2026-12-21.png)
+
+![Overview: governance intact, each boot-gate check with its result, and counts of turns, slips, halts, proposals and commitments](docs/img/app-overview-2026-12-21.png)
+
+Each image has a `.txt` beside it describing what it shows. `tools/screenshots.py` regenerates them
+against an entity home; `tools/make_banner.py` renders the banner and the social preview.
 
 ## Limits, stated plainly
 
@@ -192,11 +267,16 @@ The code itself is not deposited.
 
 ## License
 
-Copyright (c) 2026 Saluca LLC. All rights reserved. Proprietary; see LICENSE. No licence is granted.
+[Functional Source License 1.1, Apache 2.0 Future License](LICENSE) (FSL-1.1-ALv2), Copyright 2026
+Saluca LLC. You may use, modify and redistribute it for any purpose except a competing commercial
+product or service. Each version becomes Apache-2.0 two years after it is made available. Before
+2026-12-21 the code was under a proprietary licence; see [NOTICE](NOTICE). The repository is private.
 
 ## Links
 
-- Design note: written 2026-12-21 alongside this repo (not in the repo)
+- [AGENTS.md](AGENTS.md): for AI coding agents working in this repository
+- [CLAIMS.md](CLAIMS.md): every capability this README states, mapped to code and test
+- Design notes: written 2026-12-21 alongside this repo (not in the repo)
 - salucaos (the reference SHI implementation; source of the constitution module)
 - NHE Standards Program: https://nhe.saluca.com
 - The AGI position this sits under: https://agi.saluca.com

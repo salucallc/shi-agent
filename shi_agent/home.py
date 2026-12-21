@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Saluca LLC. All rights reserved.
-# SPDX-License-Identifier: LicenseRef-Saluca-Proprietary
+# SPDX-License-Identifier: FSL-1.1-ALv2
 """home.py - where one entity lives on the DRI's disk, and the boot gate.
 
   <home>/chain.db        audit + soul, one signed hash chain

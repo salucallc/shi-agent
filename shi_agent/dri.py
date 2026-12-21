@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Saluca LLC. All rights reserved.
-# SPDX-License-Identifier: LicenseRef-Saluca-Proprietary
+# SPDX-License-Identifier: FSL-1.1-ALv2
 """dri.py - the acts only the DRI can perform, each signed with the DRI's key and recorded.
 
 amend (code and/or charter), approve or deny a proposal, resume after a halt, remember (a memory the DRI

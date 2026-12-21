@@ -1,6 +1,5 @@
 # Copyright (c) 2026 Saluca LLC. All rights reserved.
-# SPDX-License-Identifier: LicenseRef-Saluca-Proprietary
-# Proprietary and confidential - see LICENSE. No rights granted without a written agreement from Saluca LLC.
+# SPDX-License-Identifier: FSL-1.1-ALv2
 """principles.py - THE CONSTITUTION.
 
 The twelve Constitutional Principles of Synthetic Human Intellect, verbatim from Paper I ("SHI: A
