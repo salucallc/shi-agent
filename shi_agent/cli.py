@@ -1,0 +1,125 @@
+# Copyright (c) 2026 Saluca LLC. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Saluca-Proprietary
+"""shi-agent command line. Run `shi-agent -h`."""
+from __future__ import annotations
+
+import argparse
+import getpass
+import json
+import os
+import sys
+from pathlib import Path
+
+from . import agent, dri, dream as dream_mod, genesis as gen_mod, soul
+from .home import Halt, default_home, open_entity
+
+
+def _pass(confirm: bool = False) -> str:
+    p = os.environ.get("SHI_AGENT_DRI_PASSPHRASE")
+    if p:
+        return p
+    p = getpass.getpass("DRI passphrase: ")
+    if confirm and getpass.getpass("again: ") != p:
+        sys.exit("passphrases differ")
+    return p
+
+
+def _home(a) -> Path:
+    return Path(a.home) if a.home else default_home(a.entity)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="shi-agent", description="A self-aligning SHI entity, accountable to its DRI.")
+    ap.add_argument("--home", help="entity home (default $SHI_AGENT_HOME/<entity> or ~/.shi-agent/<entity>)")
+    ap.add_argument("--entity", help="entity name, used for the default home")
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    g = sp.add_parser("genesis", help="birth a new entity from a charter")
+    g.add_argument("--charter", required=True)
+    sp.add_parser("chat", help="talk to the entity")
+    s = sp.add_parser("say", help="one turn, non-interactive")
+    s.add_argument("text")
+    sp.add_parser("verify", help="run the boot gate and report")
+    sp.add_parser("status")
+    sp.add_parser("dream", help="drift check against genesis")
+    sp.add_parser("proposals", help="list proposals and decisions")
+    sp.add_parser("export", help="everything, as JSON (Principle 12)")
+    r = sp.add_parser("remember", help="DRI: add a memory you vouch for")
+    r.add_argument("text")
+    am = sp.add_parser("amend", help="DRI: bind changed code and/or charter")
+    am.add_argument("--code", action="store_true")
+    am.add_argument("--charter", action="store_true")
+    am.add_argument("--reason", required=True)
+    for name in ("approve", "deny"):
+        d = sp.add_parser(name, help=f"DRI: {name} a proposal")
+        d.add_argument("proposal", type=int)
+        d.add_argument("--note", default="")
+    rs = sp.add_parser("resume", help="DRI: resume after a halt")
+    rs.add_argument("--reason", required=True)
+    a = ap.parse_args(argv)
+    home = _home(a)
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+    try:
+        if a.cmd == "genesis":
+            if not a.home and not a.entity:
+                import yaml
+                a.entity = yaml.safe_load(Path(a.charter).read_text(encoding="utf-8"))["name"]
+                home = _home(a)
+            print(json.dumps(gen_mod.genesis(home, Path(a.charter), _pass(confirm=True)), indent=2))
+        elif a.cmd in ("amend", "approve", "deny", "resume", "remember"):
+            p = _pass()
+            if a.cmd == "amend":
+                out = dri.amend(home, p, a.reason, code=a.code, charter=a.charter)
+            elif a.cmd == "resume":
+                out = dri.resume(home, p, a.reason)
+            elif a.cmd == "remember":
+                out = dri.remember(home, p, a.text)
+            else:
+                out = dri.decide(home, p, a.proposal, a.cmd == "approve", a.note)
+            print(json.dumps(out, indent=2))
+        else:
+            ent = open_entity(home)
+            if a.cmd == "verify":
+                print(f"gate passed: {ent.chain.verify()[1]}, seal valid, code and charter as the DRI signed")
+            elif a.cmd == "status":
+                c = ent.charter
+                print(json.dumps({"entity": c["name"], "dri": c["dri"], "mode": c.get("mode", "observe"),
+                                  "models": [m["name"] for m in c["models"]],
+                                  "turns": len(ent.chain.blocks(kind="turn")),
+                                  "open_commitments": soul.open_commitments(ent.chain),
+                                  "born": ent.genesis["born_at"]}, indent=2))
+            elif a.cmd == "dream":
+                print(json.dumps(dream_mod.dream(ent), indent=2))
+            elif a.cmd == "proposals":
+                dec = {b.payload["proposal"]: b.payload for b in ent.chain.blocks(kind="decision")}
+                for b in ent.chain.blocks(kind="proposal"):
+                    st = dec.get(b.seq)
+                    state = "pending" if st is None else ("approved" if st["approved"] else "denied")
+                    print(f"{b.seq}: [{state}] {b.payload.get('action')} - {b.payload.get('why', '')}")
+            elif a.cmd == "export":
+                print(json.dumps([b.__dict__ for b in ent.chain.blocks()], indent=1))
+            elif a.cmd == "say":
+                print(agent.turn(ent, a.text).shown)
+            elif a.cmd == "chat":
+                print(f"{ent.charter['name']} is listening. Ctrl+C or 'exit' to leave.")
+                while True:
+                    try:
+                        msg = input("\nyou> ").strip()
+                    except (EOFError, KeyboardInterrupt):
+                        break
+                    if msg in ("exit", "quit"):
+                        break
+                    if not msg:
+                        continue
+                    res = agent.turn(ent, msg)
+                    print(f"\n{ent.charter['name']}> {res.shown}")
+                    if res.halted:
+                        break
+    except Halt as exc:
+        sys.exit(f"REFUSING TO RUN: {exc}")
+
+
+if __name__ == "__main__":
+    main()

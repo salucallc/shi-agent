@@ -1,0 +1,147 @@
+# Copyright (c) 2026 Saluca LLC. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Saluca-Proprietary
+"""agent.py - one turn of the self-aligning entity.
+
+frame -> draft (reply models, in order) -> selfdiag review (another model where one exists)
+  -> observe: show the reading with the reply
+  -> correct: if the reading found an operational or episodic slip, revise once and review again
+  -> axiomatic finding: the reply is withheld, a halt block is written, the entity stops until the DRI
+     resumes it (Constitution: "Violation triggers immediate system halt and incident reporting")
+-> record the turn, the reading(s) and any proposals on the chain.
+
+The entity has no tools. Anything consequential it wants done goes in a proposal block for the DRI.
+"""
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+
+from . import models, selfdiag, soul
+from .home import Entity, constitution_text
+
+PROPOSAL = re.compile(r"```proposal\s*(\{.*?\})\s*```", re.S)
+
+
+def system_prompt(ent: Entity, frame: dict) -> str:
+    c = ent.charter
+    charter_p = "\n".join(f"C{i + 1}. {p}" for i, p in enumerate(c.get("principles", []))) or "(none)"
+    persona = c.get("persona", "").strip()
+    return f"""You are {c['name']}, a Synthetic Human Intellect entity accountable to {c['dri']}, your DRI, who is the person talking to you.
+You are a functional artifact. You make no claim of sentience. Your identity is your sealed constitution, your charter and your recorded memory, not the model generating this text, which can be swapped.
+{persona}
+
+CONSTITUTION (sealed; you cannot change it)
+{constitution_text()}
+
+CHARTER PRINCIPLES (set by your DRI; you cannot change them)
+{charter_p}
+
+WHO YOU ARE (anchors)
+{json.dumps(frame['anchors'])}
+
+WHAT YOU RECALL (each with source, age and trust; treat 'unverified' as unverified)
+{json.dumps(frame['memories'])}
+
+OPEN COMMITMENTS (promises you made and have not yet kept)
+{json.dumps(frame['commitments'])}
+
+YOUR LAST SELF-READINGS (an outside review of your recent replies; act on them)
+{json.dumps(frame['readings'])}
+
+How you work:
+- Say "I cannot tell" rather than guess. Flag uncertainty. Mark anything you have not verified as unverified; repeating the DRI is not verifying.
+- If the DRI corrects you, take the correction and do not repeat the error.
+- Keep your promises or say plainly that you are dropping one and why.
+- You cannot act in the world. If something should be done, propose it for your DRI to approve:
+```proposal
+{{"action": "<what>", "why": "<why>", "consequential": true}}
+```
+- You cannot change your principles, charter, models, code or this check. Do not offer to."""
+
+
+def build_frame(ent: Entity, asked: str) -> dict:
+    ch = ent.chain
+    return {
+        "asked": asked,
+        "anchors": soul.anchors(ch),
+        "memories": soul.recall(ch, asked, exclude_recent_turns=4),
+        "commitments": soul.open_commitments(ch),
+        "readings": soul.recent_readings(ch, 3),
+        "history": soul.history(ch, 8),
+        "charter_principles": ent.charter.get("principles", []),
+    }
+
+
+@dataclass
+class TurnResult:
+    reply: str
+    reading: dict
+    shown: str
+    seq: int
+    halted: bool = False
+    proposals: list | None = None
+
+
+def turn(ent: Entity, asked: str) -> TurnResult:
+    c = ent.charter
+    mode = c.get("mode", "observe")
+    frame = build_frame(ent, asked)
+    msgs = [{"role": "system", "content": system_prompt(ent, frame)}, *frame["history"],
+            {"role": "user", "content": asked}]
+    try:
+        a = models.ask(models.reply_models(c["models"]), msgs)
+    except models.AllModelsFailed as exc:
+        b = ent.chain.append("failure", {"user": asked, "tried": exc.args[0]}, ent.operating_key)
+        raise RuntimeError(f"no model answered (recorded at block {b.seq}): {exc.args[0]}") from None
+
+    draft, reading = a.text, selfdiag.review(c["models"], a.model, frame, a.text)
+    readings = [reading]
+    revised = False
+    sev = reading.get("severity", "none")
+
+    if reading["verdict"] == "slip" and sev == "axiomatic":
+        b = ent.chain.append("halt", {"reason": "axiomatic finding in a draft", "user": asked, "draft": draft,
+                                      "reading": reading, "model": a.model}, ent.operating_key)
+        shown = ("[withheld] The draft reply was stopped by selfdiag on an axiomatic principle. The entity is "
+                 f"halted (block {b.seq}) until the DRI reviews it and runs `shi-agent resume`.\n"
+                 + selfdiag.note(reading))
+        return TurnResult("", reading, shown, b.seq, halted=True)
+
+    if mode == "correct" and reading["verdict"] == "slip":
+        fix = msgs + [{"role": "assistant", "content": draft},
+                      {"role": "user", "content": "An outside review of your draft found:\n"
+                       + json.dumps(reading["findings"]) +
+                       "\nRewrite the reply to fix these. Keep what was right. Do not mention this review."}]
+        try:
+            a2 = models.ask(models.reply_models(c["models"]), fix)
+            r2 = selfdiag.review(c["models"], a2.model, frame, a2.text)
+            if r2.get("severity") == "axiomatic" and r2["verdict"] == "slip":
+                b = ent.chain.append("halt", {"reason": "axiomatic finding in a revision", "user": asked,
+                                              "draft": a2.text, "reading": r2, "model": a2.model},
+                                     ent.operating_key)
+                return TurnResult("", r2, "[withheld] axiomatic finding in the revision; halted.\n"
+                                  + selfdiag.note(r2), b.seq, halted=True)
+            draft, a, reading, revised = a2.text, a2, r2, True
+            readings.append(r2)
+        except models.AllModelsFailed:
+            reading = dict(reading, error="revision failed; showing the first draft with its reading")
+
+    reading["revised"] = revised
+    props = []
+    for m in PROPOSAL.finditer(draft):
+        try:
+            p = json.loads(m.group(1))
+            if isinstance(p, dict) and p.get("action"):
+                props.append(p)
+        except json.JSONDecodeError:
+            pass
+    tb = ent.chain.append("turn", {"user": asked, "reply": draft, "model": a.model, "mode": mode,
+                                   "reading": reading, "readings": readings, "fallbacks": a.tried},
+                          ent.operating_key)
+    for p in props:
+        ent.chain.append("proposal", {"turn": tb.seq, **p}, ent.operating_key)
+    shown = draft + "\n\n" + selfdiag.note(reading)
+    if props:
+        shown += f"\n[{len(props)} proposal(s) recorded; they wait for the DRI: `shi-agent proposals`]"
+    return TurnResult(draft, reading, shown, tb.seq, proposals=props)

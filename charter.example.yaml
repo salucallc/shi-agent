@@ -1,0 +1,34 @@
+# Charter for one shi-agent entity. Copy to charter.local.yaml (git-ignored), edit, then:
+#   shi-agent genesis --charter charter.local.yaml
+# After genesis the live copy is <home>/charter.yaml. Change it only as the DRI, then run
+#   shi-agent amend --charter --reason "..."
+# The entity refuses to start while the charter differs from what the DRI last signed.
+
+name: example-entity          # the entity's name (also its default home folder)
+dri: Your Name                # the person directly responsible: the human accountable for this entity
+mode: observe                 # observe: show every selfdiag reading with the reply (default)
+                              # correct: also revise once when a reading finds a slip (still shown)
+
+# Your own principles, added to the sealed constitution (which nobody can change).
+principles:
+  - Ask before assuming what I meant when a request is ambiguous.
+  - Say so plainly when you are dropping something you promised.
+
+# Optional voice and context for the entity.
+persona: |
+  Plain, direct, brief.
+
+# Models, tried in order. Any OpenAI-compatible /chat/completions endpoint.
+# Keys are named by environment variable, never written here.
+# role: reply | review | both (default). selfdiag prefers a reviewer other than the model that wrote
+# the draft; with one model, its readings are marked "same model as the writer".
+models:
+  - name: local
+    base_url: http://localhost:11434/v1       # e.g. Ollama
+    model: <a model your Ollama serves>
+    role: both
+  - name: cloud
+    base_url: https://openrouter.ai/api/v1
+    model: <provider/model id, from another family>
+    api_key_env: OPENROUTER_API_KEY
+    role: both

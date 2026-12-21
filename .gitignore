@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.venv/
+# an entity home never goes in git: soul, keys, transcripts
+.shi-agent/
+*.db
+*.db-wal
+*.db-shm
+*.pem
+seal.json
+charter.local.yaml
