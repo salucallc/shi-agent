@@ -17,7 +17,7 @@ the test that proves it.
 | C10 | Records its report, changes nothing | README.md | shipped | shi_agent/dream.py::dream | shi_agent/cli.py: dream_mod.dream( | tests/test_shi_agent.py::test_dream_records_and_changes_nothing | |
 | C11 | which waits for the DRI | README.md | shipped | shi_agent/dri.py::decide | shi_agent/cli.py: dri.decide( | tests/test_shi_agent.py::test_proposals_wait_for_the_dri | |
 | C12 | The next | README.md | shipped | shi_agent/soul.py::open_commitments | shi_agent/agent.py: soul.open_commitments( | tests/test_shi_agent.py::test_commitment_carries_to_next_turn_and_closes | turn's frame reads the last readings and open commitments |
-| C13 | a tamper-evident record you | README.md | shipped | shi_agent/chain.py::Chain.verify | shi_agent/home.py: chain.verify( | tests/test_shi_agent.py::test_tampered_block_halts | |
+| C13 | a tamper-evident record you | README.md | shipped | shi_agent/home.py::open_entity | shi_agent/cli.py: open_entity( | tests/test_shi_agent.py::test_tampered_block_halts | |
 | C14 | run the boot gate | README.md | shipped | shi_agent/home.py::open_entity | shi_agent/cli.py: open_entity( | tests/test_shi_agent.py::test_genesis_then_gate_passes | the `verify` command |
 | C15 | recalled with source, age and trust. Local only | README.md | shipped | shi_agent/soul.py::recall | shi_agent/agent.py: soul.recall( | tests/test_shi_agent.py::test_commitment_carries_to_next_turn_and_closes | local SQLite in the entity home; no network store exists in the code |
 | C16 | is encrypted with your passphrase | README.md | shipped | shi_agent/crypto.py::save_key | shi_agent/genesis.py: crypto.save_key( | tests/test_shi_agent.py::test_charter_change_needs_the_dri | a wrong passphrase is refused |
