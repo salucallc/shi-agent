@@ -1,0 +1,11 @@
+# shi.saluca.com: the shi-agent page. Assets-only Worker, same pattern as agi.saluca.com.
+# Deploy (Cristian's go only): from this folder, with CLOUDFLARE_API_TOKEN set from GSM
+# `cloudflare-workers-deploy-token` at call time, never wrangler's OAuth login:
+#   python check_site.py && wrangler deploy
+# The custom_domain route makes Cloudflare create the DNS record and the certificate.
+name = "shi-saluca"
+compatibility_date = "2026-12-01"
+main = "src/index.js"
+workers_dev = false
+assets = { directory = "./public", binding = "ASSETS", run_worker_first = true }
+routes = [{ pattern = "shi.saluca.com", custom_domain = true }]
