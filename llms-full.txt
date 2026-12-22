@@ -148,9 +148,79 @@ writes, the other reviews.
 | `host beat`, `host watch [--count N]` | DRI's entity | one heartbeat, or heartbeats at the plan's interval |
 | `host status` | anyone | the last heartbeat |
 | `supporter show`, `supporter add FILE`, `supporter remove` | you | the optional supporter licence (see below); it unlocks nothing |
+| `mcp [--check] [--config]` | your harness | serve the entity to Claude Code and other harnesses (see below) |
+| `recall "query" [-k N]` | anyone | search its memory; each passage with block, source, trust and age |
+| `session open/close/list` | your harness | record a harness starting or finishing work with the entity |
+| `say "text" --session N` | DRI | one turn, recorded as coming through that harness session |
 
 `--home DIR` or `--entity NAME` picks the entity. `SHI_AGENT_DRI_PASSPHRASE` supplies the passphrase
 non-interactively (for scripts and tests).
+
+## Using it from Claude Code and other harnesses
+
+Your entity can sit beside the tools you already work in. `shi-agent mcp`
+serves one entity as a local MCP server over stdio. It opens no port and listens on no network; only a
+program running on your machine, as you, can reach it. For a harness that does not speak MCP,
+the same things are on the command line.
+
+### Claude Code
+
+```
+shi-agent --entity ava mcp --check      # runs the boot gate and reports; changes nothing
+claude mcp add shi-agent-ava -- shi-agent --entity ava mcp
+```
+
+`shi-agent --entity ava mcp --config` prints the client config and edits no settings file, for any client
+that takes an `mcpServers` block (Claude Desktop, Cursor, VS Code, a project's `.mcp.json`). In Claude
+Code the tools then appear as `mcp__shi-agent-ava__recall` and so on. Ask it, for example, "check what
+ava remembers about the backup plan before you change it".
+
+| Tool | What it does | Writes to the chain |
+|---|---|---|
+| `status` | who the entity is, its DRI, mode, models, open commitments, and every boot-gate check | no |
+| `recall` | searches its memory. Every passage names its block, source, trust and age | no |
+| `ask` | one full turn: its models answer, selfdiag reviews, you get the reply with its reading | a turn |
+| `proposals` | what it has asked its DRI to do, and what was decided | no |
+| `session_open`, `session_close` | name the session yourself, with a label, your harness's own id and a summary | a session |
+
+### Sessions
+
+A session is the record that a harness was working with the entity: which harness, when it started,
+when it stopped, how many turns it asked. The first `ask` opens one under the name the client reports
+(`--harness NAME` overrides it), and closing the connection closes it. Call `session_open` first if you
+want your own label or id on it. Each turn asked through a harness is recorded with that harness and
+session. Because of that,
+the entity is told the words may have been written by another AI working for you,
+and the console's Activity page says so too: "Through claude-code, you asked ...".
+
+### Codex and other MCP clients
+
+Codex, in `~/.codex/config.toml`:
+
+```
+[mcp_servers.shi-agent-ava]
+command = "shi-agent"
+args = ["--entity", "ava", "mcp"]
+```
+
+### Without MCP
+
+Any harness that can run a command can do the same from a shell:
+
+```
+shi-agent --entity ava session open --harness nightly-review --ref "$RUN_ID"   # prints the session block
+shi-agent --entity ava recall "what did we decide about backups"
+shi-agent --entity ava say "Summarise last night's alerts" --session 41
+shi-agent --entity ava session close --ref "$RUN_ID" --summary "nightly run"
+```
+
+### What a harness cannot do
+
+- **Sign as you.** No tool takes the DRI's passphrase, and none of `remember`, `approve`, `deny`, `amend`,
+  `resume` or halt is offered. A harness can read and ask; you still decide, in the app or with your passphrase.
+- **Get past the gate.** Every call runs the boot gate. If it fails, every tool but `status` refuses and
+  writes nothing, because a record that does not verify cannot vouch for what it remembers.
+- **Act through the entity.** The entity still has no tools. What it wants done becomes a proposal for you.
 
 ## Architecture
 
@@ -364,6 +434,8 @@ against an entity home; `tools/make_banner.py` renders the banner and the social
 - Host watching reads NVIDIA GPUs only (through `nvidia-smi`). CPU and memory are read on Linux and
   Windows; on macOS the plan has the disks, the battery and the endpoints. Endpoint checks are a TCP
   connect, not a model call. The heartbeat is written to disk; nothing in shi-agent sends it anywhere.
+- A turn asked through a harness is recorded as coming through it, but the entity cannot tell whether
+  you or another AI wrote the words. It is told they may be either.
 - A functional artifact. No claim of sentience.
 
 ## Tests
@@ -484,6 +556,8 @@ has no tools: it proposes, the DRI decides.
    draft, written from the texts in `specs/`.
 8. [shi_agent/hostwatch.py](shi_agent/hostwatch.py): the host fingerprint, the model-chosen metric
    plan with its floor, and the heartbeat.
+9. [shi_agent/harness.py](shi_agent/harness.py) and [shi_agent/mcpserver.py](shi_agent/mcpserver.py):
+   how Claude Code and other harnesses reach an entity (sessions, recall, `ask`) over local stdio MCP.
 
 ## Rules that are not style
 
@@ -503,6 +577,8 @@ has no tools: it proposes, the DRI decides.
 - **The host floor only tightens.** `hostwatch.catalogue()` floors are the least that is watched; a
   model's plan may add and tighten, never drop or loosen. A probe that fails records None and its name
   in `unknown`; never give it a default.
+- **A harness never signs as the DRI.** `mcpserver.TOOLS` offers no DRI act and no tool takes a
+  passphrase; every call runs the boot gate first. Keep the server stdio only: no port, no HTTP path.
 - **No em or en dashes** in code, docs or output.
 
 ## Checks
@@ -574,11 +650,19 @@ the test that proves it.
 | C47 | A reading that cannot be taken counts as "cannot tell", which is never fine | README.md | shipped | shi_agent/hostwatch.py::level | shi_agent/hostwatch.py: lv = level( | tests/test_hostwatch.py::test_unreadable_metric_is_never_ok | also test_levels_and_cannot_tell |
 | C48 | A critical or unreadable reading that lasts three heartbeats is signed into the chain, at most once per metric every 15 minutes | README.md | shipped | shi_agent/hostwatch.py::beat | shi_agent/cli.py: hostwatch.beat( | tests/test_hostwatch.py::test_sustained_crit_is_signed_once_per_cooldown | also test_cooldown_expires |
 | C49 | A probe that fails for a moment does not count as a change | README.md | shipped | shi_agent/hostwatch.py::beat | shi_agent/cli.py: hostwatch.beat( | tests/test_hostwatch.py::test_host_change_makes_it_assess_again | also test_failed_probe_is_not_a_host_change |
-| C51 | The supporter licence unlocks nothing | README.md | shipped | shi_agent/supporter.py::sidebar_html | shi_agent/console.py: supporter.sidebar_html( | tests/test_supporter.py::test_it_unlocks_nothing | only console.py and cli.py may import it |
+| C50 | something far outside normal is flagged even under the thresholds | README.md | shipped | shi_agent/hostwatch.py::anomalous | shi_agent/hostwatch.py: anomalous( | tests/test_hostwatch.py::test_baseline_needs_enough_samples_and_flags_far_readings | |
+| C51 | It unlocks nothing. shi-agent works exactly the same with or without one | README.md | shipped | shi_agent/supporter.py::sidebar_html | shi_agent/console.py: supporter.sidebar_html( | tests/test_supporter.py::test_it_unlocks_nothing | only console.py and cli.py may import it |
 | C52 | It is checked offline against a public key pinned in the code | README.md | shipped | shi_agent/supporter.py::check | shi_agent/supporter.py: check( | tests/test_supporter.py::test_a_changed_or_foreign_licence_is_not_valid | also test_it_never_touches_a_network |
 | C53 | Without one, shi-agent says nothing and never asks for money | README.md | shipped | shi_agent/supporter.py::sidebar_html | shi_agent/console.py: supporter.sidebar_html( | tests/test_supporter.py::test_console_says_nothing_without_a_licence_and_thanks_with_one | |
-| C54 | `shi-agent supporter add` installs the licence file after checking it | README.md | shipped | shi_agent/supporter.py::add | shi_agent/cli.py: supporter.add( | tests/test_supporter.py::test_add_installs_only_a_valid_licence | also test_cli_add_show_remove |
-| C50 | something far outside normal is flagged even under the thresholds | README.md | shipped | shi_agent/hostwatch.py::anomalous | shi_agent/hostwatch.py: anomalous( | tests/test_hostwatch.py::test_baseline_needs_enough_samples_and_flags_far_readings | |
+| C54 | installs the licence file Saluca Labs emails you, after checking it | README.md | shipped | shi_agent/supporter.py::add | shi_agent/cli.py: supporter.add( | tests/test_supporter.py::test_add_installs_only_a_valid_licence | also test_cli_add_show_remove |
+| C55 | serves one entity as a local MCP server over stdio | README.md | shipped | shi_agent/mcpserver.py::Server | shi_agent/cli.py: mcpserver.Server( | tests/test_harness.py::test_handshake_lists_tools_and_offers_no_dri_act | standard library JSON-RPC; also proven against a real Claude Code client by hand 2026-12-22 |
+| C56 | prints the client config and edits no settings file | README.md | shipped | shi_agent/mcpserver.py::config | shi_agent/cli.py: mcpserver.config( | tests/test_harness.py::test_cli_recall_and_config_change_nothing | the chain is byte-identical after `mcp --config` and `mcp --check` |
+| C57 | Every passage names its block, source, trust and age | README.md | shipped | shi_agent/harness.py::render_recall | shi_agent/mcpserver.py: harness.render_recall( | tests/test_harness.py::test_recall_carries_provenance_and_empty_is_an_answer |  |
+| C58 | closing the connection closes it | README.md | shipped | shi_agent/mcpserver.py::Server | shi_agent/mcpserver.py: self.close_on_disconnect() | tests/test_harness.py::test_ask_registers_a_session_marks_the_turn_and_closes_on_disconnect |  |
+| C59 | the entity is told the words may have been written by another AI working for you | README.md | shipped | shi_agent/agent.py::system_prompt | shi_agent/mcpserver.py: agent.turn( | tests/test_harness.py::test_ask_registers_a_session_marks_the_turn_and_closes_on_disconnect | the turn's payload carries `via` |
+| C60 | No tool takes the DRI's passphrase | README.md | shipped | shi_agent/mcpserver.py::TOOLS | shi_agent/mcpserver.py: TOOLS | tests/test_harness.py::test_handshake_lists_tools_and_offers_no_dri_act |  |
+| C61 | every tool but `status` refuses and | README.md | shipped | shi_agent/mcpserver.py::Server | shi_agent/mcpserver.py: open_entity( | tests/test_harness.py::test_failed_gate_refuses_everything_but_status_and_writes_nothing | block count unchanged |
+| C62 | the same things are on the command line | README.md | shipped | shi_agent/harness.py::open_session | shi_agent/cli.py: harness.open_session( | tests/test_harness.py::test_cli_sessions_for_harnesses_without_mcp |  |
 
 
 ===== Module docstrings =====
@@ -712,6 +796,23 @@ glossary.py - what each field in the console and the app means, in plain words.
 
 One source for the inline help under each label and for the Glossary page, so the two cannot drift.
 
+--- shi_agent/harness.py ---
+harness.py - how another harness (Claude Code, Codex, Cursor, a script) works with an entity.
+
+Sessions. A harness says when it starts and stops working with the entity. Each is one "session"
+block (event open, then close), signed with the entity's operating key, so the record shows which
+tool spoke for the DRI, when, and how many turns it asked. Opening a session needs no passphrase and
+grants nothing: it is a record, not a permission.
+
+Turns. A turn asked through a harness carries `via` (harness and session). The entity is told the words
+may have been written by another AI working for its DRI, and the console says which tool asked.
+
+Recall. The soul, read the same way a turn's frame reads it: each memory with its block, source, trust
+and age. An empty result is an answer, not a prompt to guess.
+
+What a harness can never do: sign as the DRI. remember, approve, deny, amend and resume need the DRI's
+passphrase, in the app or on the command line, and no harness surface takes one.
+
 --- shi_agent/home.py ---
 home.py - where one entity lives on the DRI's disk, and the boot gate.
 
@@ -749,6 +850,29 @@ Three steps:
 The heartbeat (host/heartbeat.json) is what a mesh layer sends; this module sends nothing anywhere.
 Endpoint latency is a TCP connect to each model endpoint's host and port, so it sees "where the mesh
 interacts" without sending a request or a key.
+
+--- shi_agent/mcpserver.py ---
+mcpserver.py - `shi-agent mcp`: one entity as a local MCP server, for Claude Code and other harnesses.
+
+The same conventions as Saluca's published tartarus-mcp memory server: stdio only, no port, local
+SQLite, every passage with its provenance, `--check` to probe and `--config` to print client config
+without touching any settings file. An agent reaches it by running on this machine as this user.
+
+Written on the standard library rather than the `mcp` SDK, so shi-agent keeps its three dependencies.
+It speaks the subset a tool server needs: initialize, ping, tools/list, tools/call (JSON-RPC 2.0, one
+message per line).
+
+Tools:
+  status         who the entity is and whether its boot gate passes (works while halted, to say why)
+  recall         its soul: memories with block, source, trust and age
+  ask            one full turn, reviewed by selfdiag; recorded with the harness and session it came through
+  proposals      what it has asked its DRI to do, and what was decided
+  session_open   record that this harness started working with the entity
+  session_close  record that it stopped
+
+Every call runs the boot gate first; `recall`, `ask` and the session tools refuse when it fails, because
+a chain that does not verify cannot vouch for what it remembers. No tool takes the DRI's passphrase.
+When the client disconnects, a session it left open is closed for it.
 
 --- shi_agent/models.py ---
 models.py - the engine is rented and replaceable; the entity is not the model.

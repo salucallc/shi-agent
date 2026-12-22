@@ -143,9 +143,79 @@ writes, the other reviews.
 | `host beat`, `host watch [--count N]` | DRI's entity | one heartbeat, or heartbeats at the plan's interval |
 | `host status` | anyone | the last heartbeat |
 | `supporter show`, `supporter add FILE`, `supporter remove` | you | the optional supporter licence (see below); it unlocks nothing |
+| `mcp [--check] [--config]` | your harness | serve the entity to Claude Code and other harnesses (see below) |
+| `recall "query" [-k N]` | anyone | search its memory; each passage with block, source, trust and age |
+| `session open/close/list` | your harness | record a harness starting or finishing work with the entity |
+| `say "text" --session N` | DRI | one turn, recorded as coming through that harness session |
 
 `--home DIR` or `--entity NAME` picks the entity. `SHI_AGENT_DRI_PASSPHRASE` supplies the passphrase
 non-interactively (for scripts and tests).
+
+## Using it from Claude Code and other harnesses
+
+Your entity can sit beside the tools you already work in. `shi-agent mcp`
+serves one entity as a local MCP server over stdio. It opens no port and listens on no network; only a
+program running on your machine, as you, can reach it. For a harness that does not speak MCP,
+the same things are on the command line.
+
+### Claude Code
+
+```
+shi-agent --entity ava mcp --check      # runs the boot gate and reports; changes nothing
+claude mcp add shi-agent-ava -- shi-agent --entity ava mcp
+```
+
+`shi-agent --entity ava mcp --config` prints the client config and edits no settings file, for any client
+that takes an `mcpServers` block (Claude Desktop, Cursor, VS Code, a project's `.mcp.json`). In Claude
+Code the tools then appear as `mcp__shi-agent-ava__recall` and so on. Ask it, for example, "check what
+ava remembers about the backup plan before you change it".
+
+| Tool | What it does | Writes to the chain |
+|---|---|---|
+| `status` | who the entity is, its DRI, mode, models, open commitments, and every boot-gate check | no |
+| `recall` | searches its memory. Every passage names its block, source, trust and age | no |
+| `ask` | one full turn: its models answer, selfdiag reviews, you get the reply with its reading | a turn |
+| `proposals` | what it has asked its DRI to do, and what was decided | no |
+| `session_open`, `session_close` | name the session yourself, with a label, your harness's own id and a summary | a session |
+
+### Sessions
+
+A session is the record that a harness was working with the entity: which harness, when it started,
+when it stopped, how many turns it asked. The first `ask` opens one under the name the client reports
+(`--harness NAME` overrides it), and closing the connection closes it. Call `session_open` first if you
+want your own label or id on it. Each turn asked through a harness is recorded with that harness and
+session. Because of that,
+the entity is told the words may have been written by another AI working for you,
+and the console's Activity page says so too: "Through claude-code, you asked ...".
+
+### Codex and other MCP clients
+
+Codex, in `~/.codex/config.toml`:
+
+```
+[mcp_servers.shi-agent-ava]
+command = "shi-agent"
+args = ["--entity", "ava", "mcp"]
+```
+
+### Without MCP
+
+Any harness that can run a command can do the same from a shell:
+
+```
+shi-agent --entity ava session open --harness nightly-review --ref "$RUN_ID"   # prints the session block
+shi-agent --entity ava recall "what did we decide about backups"
+shi-agent --entity ava say "Summarise last night's alerts" --session 41
+shi-agent --entity ava session close --ref "$RUN_ID" --summary "nightly run"
+```
+
+### What a harness cannot do
+
+- **Sign as you.** No tool takes the DRI's passphrase, and none of `remember`, `approve`, `deny`, `amend`,
+  `resume` or halt is offered. A harness can read and ask; you still decide, in the app or with your passphrase.
+- **Get past the gate.** Every call runs the boot gate. If it fails, every tool but `status` refuses and
+  writes nothing, because a record that does not verify cannot vouch for what it remembers.
+- **Act through the entity.** The entity still has no tools. What it wants done becomes a proposal for you.
 
 ## Architecture
 
@@ -359,6 +429,8 @@ against an entity home; `tools/make_banner.py` renders the banner and the social
 - Host watching reads NVIDIA GPUs only (through `nvidia-smi`). CPU and memory are read on Linux and
   Windows; on macOS the plan has the disks, the battery and the endpoints. Endpoint checks are a TCP
   connect, not a model call. The heartbeat is written to disk; nothing in shi-agent sends it anywhere.
+- A turn asked through a harness is recorded as coming through it, but the entity cannot tell whether
+  you or another AI wrote the words. It is told they may be either.
 - A functional artifact. No claim of sentience.
 
 ## Tests

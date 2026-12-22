@@ -168,9 +168,17 @@ def sentence(b, v) -> str:
         return f"Born. Its core 12 were sealed and {_esc(p.get('dri'))} became its DRI."
     if k == "anchor":
         return f"Wrote a founding note ({_esc(p.get('anchor'))}): {_esc(_short(p.get('text'), 100))}"
+    if k == "session":
+        if p.get("event") == "open":
+            return (f"{_esc(p.get('harness'))} started working with it (session {b.seq}"
+                    + (f", {_esc(_short(p.get('label'), 60))}" if p.get("label") else "") + ").")
+        return (f"{_esc(p.get('harness'))} finished session {_esc(p.get('session'))} after {_esc(p.get('turns'))} "
+                f"turn(s)" + (f": {_esc(_short(p.get('summary'), 100))}" if p.get("summary") else "") + ".")
     if k == "turn":
         r = p.get("reading") or {}
-        return (f'You asked "{_esc(_short(p.get("user"), 80))}". It answered with {_esc(p.get("model"))}; the '
+        via = p.get("via") or {}
+        who = f"Through {_esc(via.get('harness'))}, you" if via else "You"
+        return (f'{who} asked "{_esc(_short(p.get("user"), 80))}". It answered with {_esc(p.get("model"))}; the '
                 f'review said <strong>{_esc((r.get("verdict") or "none").replace("_", " "))}</strong>'
                 f'{", and it rewrote the reply once" if r.get("revised") else ""}.')
     if k == "failure":
@@ -201,7 +209,7 @@ def sentence(b, v) -> str:
 
 
 ACTIVITY_KINDS = ["hostplan", "host_alert", "turn", "proposal", "decision", "halt", "resume", "amend", "memory", "dream", "failure",
-                  "genesis", "anchor"]
+                  "session", "genesis", "anchor"]
 
 
 def page_activity(v, q) -> tuple[str, str]:

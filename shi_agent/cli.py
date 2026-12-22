@@ -42,6 +42,21 @@ def main(argv=None):
     sp.add_parser("chat", help="talk to the entity")
     s = sp.add_parser("say", help="one turn, non-interactive")
     s.add_argument("text")
+    s.add_argument("--session", type=int, help="a harness session (`shi-agent session open`) this turn comes through")
+    rc = sp.add_parser("recall", help="search the entity's memory; each passage with block, source, trust and age")
+    rc.add_argument("query")
+    rc.add_argument("-k", type=int, default=6)
+    se = sp.add_parser("session", help="record a harness (Claude Code, Codex, a script) starting or stopping work")
+    se.add_argument("what", choices=["open", "close", "list"])
+    se.add_argument("--harness", help="open: the harness's name, e.g. claude-code")
+    se.add_argument("--label", default="")
+    se.add_argument("--ref", default="", help="the harness's own session id, to close by later")
+    se.add_argument("--session", type=int, help="close: the block number `open` printed")
+    se.add_argument("--summary", default="")
+    mc = sp.add_parser("mcp", help="serve this entity to Claude Code and other harnesses (MCP over stdio)")
+    mc.add_argument("--check", action="store_true", help="run the gate and report, serve nothing")
+    mc.add_argument("--config", action="store_true", help="print MCP client config; change no file")
+    mc.add_argument("--harness", help="name sessions this way instead of the client's own name")
     sp.add_parser("verify", help="run the boot gate and report")
     sp.add_parser("status")
     sp.add_parser("dream", help="drift check against genesis")
@@ -109,6 +124,18 @@ def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
+
+    if a.cmd == "mcp":
+        from . import mcpserver
+        if a.check:
+            sys.exit(mcpserver.check(home))
+        if a.config:
+            print(json.dumps(mcpserver.config(home, a.entity), indent=2))
+            print("\nAdd it to your harness's MCP settings (for Claude Code: `claude mcp add-json`). "
+                  "Nothing was modified.", file=sys.stderr)
+            return
+        mcpserver.Server(home, a.harness).run()
+        return
 
     try:
         if a.cmd == "genesis":
@@ -227,7 +254,31 @@ def main(argv=None):
                 else:
                     print(json.dumps(export_mod.principal_bundle(ent.chain), indent=1, ensure_ascii=False))
             elif a.cmd == "say":
-                print(agent.turn(ent, a.text).shown)
+                from . import harness
+                via = None
+                if a.session is not None:
+                    try:
+                        via = harness.via_for(ent.chain, a.session)
+                    except ValueError as exc:
+                        sys.exit(str(exc))
+                print(agent.turn(ent, a.text, via=via).shown)
+            elif a.cmd == "recall":
+                from . import harness
+                print(harness.render_recall(harness.recall(ent.chain, a.query, a.k)))
+            elif a.cmd == "session":
+                from . import harness
+                try:
+                    if a.what == "open":
+                        if not a.harness:
+                            sys.exit("open needs --harness NAME")
+                        out = harness.open_session(ent, a.harness, a.label, a.ref)
+                    elif a.what == "close":
+                        out = harness.close_session(ent, a.session, a.ref or None, a.summary)
+                    else:
+                        out = harness.sessions(ent.chain)
+                except ValueError as exc:
+                    sys.exit(str(exc))
+                print(json.dumps(out, indent=2))
             elif a.cmd == "chat":
                 print(f"{ent.charter['name']} is listening. Ctrl+C or 'exit' to leave.")
                 while True:

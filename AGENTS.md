@@ -25,6 +25,8 @@ has no tools: it proposes, the DRI decides.
    draft, written from the texts in `specs/`.
 8. [shi_agent/hostwatch.py](shi_agent/hostwatch.py): the host fingerprint, the model-chosen metric
    plan with its floor, and the heartbeat.
+9. [shi_agent/harness.py](shi_agent/harness.py) and [shi_agent/mcpserver.py](shi_agent/mcpserver.py):
+   how Claude Code and other harnesses reach an entity (sessions, recall, `ask`) over local stdio MCP.
 
 ## Rules that are not style
 
@@ -44,6 +46,8 @@ has no tools: it proposes, the DRI decides.
 - **The host floor only tightens.** `hostwatch.catalogue()` floors are the least that is watched; a
   model's plan may add and tighten, never drop or loosen. A probe that fails records None and its name
   in `unknown`; never give it a default.
+- **A harness never signs as the DRI.** `mcpserver.TOOLS` offers no DRI act and no tool takes a
+  passphrase; every call runs the boot gate first. Keep the server stdio only: no port, no HTTP path.
 - **No em or en dashes** in code, docs or output.
 
 ## Checks
