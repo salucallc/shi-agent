@@ -2,7 +2,6 @@
 Each test reproduces the problem the review described and expects it refused. Which of them fail on
 the code before the fix is recorded in the pull request, from an actual run, not asserted here."""
 import json
-import os
 import sqlite3
 
 import pytest
