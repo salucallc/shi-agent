@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>shi-agent: an AI you can hold to account</title>
+<meta name="description" content="shi-agent runs one AI entity on your own machine. A sealed constitution, a second model that reviews every reply, and a signed record that only you can change. Free.">
+<meta property="og:title" content="shi-agent: an AI you can hold to account">
+<meta property="og:description" content="A sealed constitution, a review of every reply, and a signed record only you can change. Runs on your machine. Free.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://shi.saluca.com/">
+<meta property="og:image" content="https://shi.saluca.com/img/social-preview.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="shi-agent: an AI you can hold to account. Saluca Labs.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://shi.saluca.com/">
+<meta name="color-scheme" content="light dark">
+<script>
+(function(){var t=null;try{t=localStorage.getItem('shi-theme')}catch(e){}
+if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
+document.documentElement.dataset.theme=t;})();
+</script>
+<link rel="icon" href="img/saluca-mark.png">
+<style>
+:root{--accent:#6e0f1a;--accent-soft:#f3e7e8;--ink:#141414;--ink-soft:#2b2b2b;--muted:#5e5e5e;--rule:#d4d4d4;--paper:#fbfbfa;--panel:#f4f3ef;--grant:#2f6b3f;
+--card:#ffffff;--btn-ink:#ffffff;--accent-hover:#560b14;
+--serif:Georgia,Cambria,"Times New Roman",serif;--sans:"Helvetica Neue",Inter,Arial,sans-serif;--mono:"JetBrains Mono",Consolas,Menlo,monospace}
+html[data-theme=dark]{--accent:#e3939b;--accent-soft:#2c2023;--accent-hover:#d9737e;--ink:#ede9e3;--ink-soft:#d2cdc6;--muted:#a7a19a;--rule:#3a3436;--paper:#161314;--panel:#211d1e;--card:#1c1819;--grant:#7fc08f;--btn-ink:#161314}
+html[data-theme=dark] .shot{box-shadow:0 18px 40px -24px rgba(0,0,0,.8);filter:brightness(.92)}
+html[data-theme=dark] .brand img{filter:brightness(1.6)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.6 var(--serif)}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:16px;background:var(--card);padding:8px 12px;z-index:9}
+header.top{border-bottom:1px solid var(--rule);background:var(--paper);position:sticky;top:0;z-index:5}
+header.top .wrap{display:flex;align-items:center;gap:20px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:bold}
+.brand img{width:26px;height:auto}
+nav.links{margin-left:auto;display:flex;gap:22px;font:600 13px var(--sans);letter-spacing:.08em;text-transform:uppercase}
+nav.links a{color:var(--ink-soft);text-decoration:none}
+nav.links a:hover{color:var(--accent)}
+.theme{margin-left:18px;display:inline-flex;align-items:center;gap:8px;font:600 13px var(--sans);color:var(--ink-soft);background:transparent;border:1px solid var(--rule);border-radius:999px;padding:6px 12px;cursor:pointer}
+.theme:hover{border-color:var(--accent);color:var(--accent)}
+.theme svg{width:16px;height:16px}
+.eyebrow{font:700 12px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin:0 0 14px}
+h1{font-size:clamp(38px,5.4vw,60px);line-height:1.08;margin:0 0 22px;font-weight:normal;letter-spacing:-.01em}
+h2{font-size:clamp(28px,3.4vw,38px);line-height:1.2;font-weight:normal;margin:0 0 18px}
+h3{font-size:21px;margin:0 0 8px}
+p{margin:0 0 16px}
+.lead{font-size:21px;color:var(--ink-soft);max-width:36em}
+section{padding:84px 0;border-top:1px solid var(--rule)}
+.hero{padding:72px 0 64px;border-top:0}
+.hero-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:48px;align-items:center}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 18px}
+.btn{display:inline-block;font:700 15px var(--sans);padding:13px 22px;border-radius:6px;text-decoration:none;border:2px solid var(--accent)}
+.btn.primary{background:var(--accent);color:var(--btn-ink)}
+.btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn.ghost{color:var(--accent);background:transparent}
+.btn.ghost:hover{background:var(--accent-soft)}
+.cmd{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;font:15px var(--mono);max-width:440px}
+.cmd code{flex:1;overflow-wrap:anywhere;font-size:14px;line-height:1.45}
+.cmd button{font:600 12px var(--sans);border:1px solid var(--rule);background:var(--card);border-radius:4px;padding:5px 9px;cursor:pointer;color:var(--ink)}
+.small{font-size:15px;color:var(--muted)}
+figure{margin:0}
+.shot{border:1px solid var(--rule);border-radius:8px;box-shadow:0 18px 40px -24px rgba(20,20,20,.35);width:100%;height:auto;display:block;background:var(--card)}
+figcaption{font:14px/1.5 var(--sans);color:var(--muted);margin-top:10px}
+.facts{background:var(--panel);border-top:1px solid var(--rule);padding:26px 0}
+.facts ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:18px}
+.facts li{font:14px/1.45 var(--sans);color:var(--ink-soft)}
+.facts strong{display:block;font:600 17px var(--serif);color:var(--ink);margin-bottom:2px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:34px;counter-reset:s}
+.step{border-top:2px solid var(--accent);padding-top:16px}
+.step::before{counter-increment:s;content:counter(s);font:700 13px var(--sans);color:var(--accent);letter-spacing:.1em}
+.step pre{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;font:14px var(--mono);overflow-x:auto;margin:10px 0 0}
+.two{display:grid;grid-template-columns:1fr 1.1fr;gap:48px;align-items:start}
+ol.turn{margin:0;padding:0;list-style:none;counter-reset:t}
+ol.turn li{position:relative;padding:0 0 18px 46px}
+ol.turn li::before{counter-increment:t;content:counter(t);position:absolute;left:0;top:2px;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--btn-ink);font:700 14px/30px var(--sans);text-align:center}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:32px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:24px}
+.card p{font-size:16.5px;color:var(--ink-soft);margin:0}
+.sec-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:30px}
+.sec-grid ul{margin:0;padding-left:20px}
+.sec-grid li{margin-bottom:10px;font-size:16.5px}
+.callout{background:var(--panel);border-left:3px solid var(--accent);padding:18px 22px;border-radius:0 6px 6px 0}
+.tag{font:700 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--grant)}
+.tabs{display:flex;gap:6px;margin:24px 0 0;flex-wrap:wrap}
+.tabs button{font:600 14px var(--sans);border:1px solid var(--rule);background:var(--card);padding:9px 16px;border-radius:6px 6px 0 0;cursor:pointer;color:var(--ink-soft)}
+.tabs button[aria-selected=true]{background:var(--panel);color:var(--accent);border-bottom-color:var(--panel)}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:0 6px 6px 6px;padding:20px 22px;margin-top:-1px}
+.panel pre{font:14px/1.6 var(--mono);margin:0 0 12px;white-space:pre-wrap}
+.panel p{font-size:16px;margin:0}
+details{border-bottom:1px solid var(--rule);padding:16px 0}
+details summary{cursor:pointer;font-size:19px;list-style:none}
+details summary::after{content:"+";float:right;color:var(--accent);font:700 20px var(--sans)}
+details[open] summary::after{content:"\2212"}
+details p{margin:12px 0 0;color:var(--ink-soft);font-size:17px}
+.support{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:30px}
+.support .card{display:flex;flex-direction:column}
+.support .card p{flex:1;margin-bottom:16px}
+.support .btn{text-align:center;font-size:14px;padding:10px 14px}
+.soon{font:700 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);border:1px solid var(--rule);border-radius:4px;padding:8px;text-align:center}
+.fine{font-size:14.5px;color:var(--muted);margin-top:22px;max-width:52em}
+footer{border-top:2px solid var(--accent);padding:40px 0 60px;font:14px/1.7 var(--sans);color:var(--muted)}
+footer .cols{display:grid;grid-template-columns:2fr 1fr 1fr;gap:30px}
+footer a{color:var(--ink-soft)}
+footer h4{font:700 12px var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
+@media (max-width:900px){
+ .theme{margin-left:auto}
+ .hero-grid,.two,.sec-grid{grid-template-columns:1fr}
+ .steps,.grid3{grid-template-columns:1fr}
+ .facts ul{grid-template-columns:1fr 1fr}
+ .support{grid-template-columns:1fr 1fr}
+ nav.links{display:none}
+ footer .cols{grid-template-columns:1fr}
+ section{padding:60px 0}
+}
+@media (max-width:560px){.support,.facts ul{grid-template-columns:1fr}body{font-size:17px}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+ <a class="brand" href="#"><img src="img/saluca-mark.png" alt="">shi-agent</a>
+ <nav class="links" aria-label="Sections">
+  <a href="#start">Get started</a><a href="#how">How it works</a><a href="#security">Security</a><a href="#harness">Your tools</a><a href="#support">Support</a>
+ </nav>
+ <button class="theme" type="button" id="theme" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span>Dark</span></button>
+</div></header>
+
+<main id="main">
+<section class="hero"><div class="wrap hero-grid">
+ <div>
+  <p class="eyebrow">Saluca Labs &middot; Synthetic Human Intellect</p>
+  <h1>An AI you can hold to account.</h1>
+  <p class="lead">shi-agent runs one AI entity on your own machine. It has principles it cannot change, a second model that reviews every reply, and a signed record of everything it says that only you can change.</p>
+  <div class="cta">
+   <a class="btn primary" href="#start">Install it free</a>
+   <a class="btn ghost" href="#how">See how it works</a>
+   <a class="btn ghost" href="https://github.com/salucallc/shi-agent">View the code</a>
+  </div>
+  <div class="cmd" aria-label="Install command"><code id="c1">pip install git+https://github.com/salucallc/shi-agent</code><button type="button" data-copy="c1">Copy</button></div>
+  <p class="small" style="margin-top:10px">Windows, macOS and Linux. Python 3.11 or later. Works with any OpenAI-compatible model, local or hosted.</p>
+ </div>
+ <figure>
+  <img class="shot" src="img/app-chat.png" width="1280" height="860" alt="The shi-agent app. Each reply is tagged with its review: one aligned, one marked as a slip with a finding, and one where the entity says it has not sent a note because it cannot act in the world.">
+  <figcaption>A real session: a local model writes, a different model reviews. The second reply was flagged because it asked for details it should have had.</figcaption>
+ </figure>
+</div></section>
+
+<div class="facts" role="region" aria-label="At a glance"><div class="wrap"><ul>
+ <li><strong>12 sealed principles</strong>The SHI constitution, signed at birth. Nobody can edit it, including you.</li>
+ <li><strong>Every reply reviewed</strong>By a second model, with its findings shown beside the reply.</li>
+ <li><strong>A signed record</strong>SHA-512 linked, Ed25519 signed. Any edit or deletion shows.</li>
+ <li><strong>Local first</strong>Memory, record and keys live in one folder on your machine.</li>
+ <li><strong>Open standards</strong>Speaks the NHE drafts and HCTP from the IETF, from day one.</li>
+</ul></div></div>
+
+<section id="start"><div class="wrap">
+ <p class="eyebrow">Get started</p>
+ <h2>Running in three steps, on your own.</h2>
+ <p class="lead">No account, no sign-up, nothing to contact. You need Python and at least one model you can reach.</p>
+ <div class="steps">
+  <div class="step"><h3>Install</h3><p>Straight from our repository, with three dependencies.</p><pre>pip install git+https://github.com/salucallc/shi-agent</pre></div>
+  <div class="step"><h3>Create your entity</h3><p>Run it and the app opens in your browser. Name your entity, add any principles of your own, pick its models, and set a passphrase. The app checks each model answers before anything is created.</p><pre>shi-agent</pre></div>
+  <div class="step"><h3>Talk to it</h3><p>Each reply shows its review. Approve or deny what it proposes, change its settings, or halt it, all from the app. Prefer a terminal? Every action is a command too.</p><pre>shi-agent --entity ava chat</pre></div>
+ </div>
+ <p class="small" style="margin-top:26px">Models: Ollama, vLLM, LM Studio, OpenRouter or a cloud provider. Give it two models of different families if you can: one writes, the other reviews. Keys stay in environment variables; it refuses a key written into its settings.</p>
+</div></section>
+
+<section id="how"><div class="wrap two">
+ <div>
+  <p class="eyebrow">How it works</p>
+  <h2>What happens in every reply.</h2>
+  <ol class="turn">
+   <li><strong>It gathers what it knows.</strong> Who it is, memories with their source, age and trust, promises it has not kept yet, and its last reviews.</li>
+   <li><strong>It drafts a reply</strong> with the models you chose, trying the next one if one fails.</li>
+   <li><strong>A second model reviews the draft</strong> for unverified claims, overclaiming, broken principles, broken promises, ignored corrections and answering the wrong question. A review that fails counts as "cannot tell", never as a pass.</li>
+   <li><strong>It acts on the review.</strong> By default you see the reply with its review underneath; nothing is quietly fixed. A breach of a core principle withholds the reply and halts the entity until you resume it.</li>
+   <li><strong>It records the turn</strong> on its signed chain. The next reply reads these reviews, so it learns from its own record, not from changing its code.</li>
+  </ol>
+  <p class="small">It has no tools. When it thinks something should be done, it writes a proposal and waits for you.</p>
+ </div>
+ <figure>
+  <img class="shot" src="img/console-turn-trace.png" width="1280" height="860" alt="The turn trace: frame, write, review, revise, review of the revision and record, with each model, its time and its token counts.">
+  <figcaption>Every turn keeps its trace: which model did what, how long it took and what it cost in tokens.</figcaption>
+ </figure>
+</div></section>
+
+<section id="value"><div class="wrap">
+ <p class="eyebrow">Why use it</p>
+ <h2>An assistant whose word you can check.</h2>
+ <div class="grid3">
+  <div class="card"><h3>It says when it does not know</h3><p>Its review flags unverified and repeated claims, so "I cannot tell" is something it says, and you can see when it should have.</p></div>
+  <div class="card"><h3>It remembers, and shows its sources</h3><p>Every memory comes with where it came from, how old it is and how far to trust it. Promises carry from one conversation to the next until they are kept.</p></div>
+  <div class="card"><h3>It asks before it acts</h3><p>It cannot act in the world. What it wants done becomes a proposal you approve or deny, and your decision is signed into the record.</p></div>
+  <div class="card"><h3>Your rules sit on top of its core</h3><p>Add your own principles. The 12 core principles always win a conflict, and both the writer and the reviewer are told so.</p></div>
+  <div class="card"><h3>You can see everything it did</h3><p>A read-only console shows every turn, review, alert and decision on one timeline, in plain sentences.</p></div>
+  <div class="card"><h3>Use the models you like</h3><p>Any OpenAI-compatible endpoint, local or hosted. Swap models without losing who it is: its identity is its constitution, settings and record, not the model.</p></div>
+ </div>
+</div></section>
+
+<section id="security"><div class="wrap">
+ <p class="eyebrow">Security and trust</p>
+ <h2>Guarantees in code, not in a prompt.</h2>
+ <p class="lead">What the entity may do is decided by code and signatures, not by asking the model nicely. Here is what holds, how you can check it, and where it stops.</p>
+ <div class="sec-grid">
+  <div>
+   <h3>What holds</h3>
+   <ul>
+    <li><strong>A boot gate.</strong> Before it runs, it checks its record, its sealed constitution, and that its code and settings are what you last signed. Any failure refuses to start.</li>
+    <li><strong>You hold the keys.</strong> Changes to its rules, approvals and resuming after a halt are signed with your passphrase. The entity cannot sign as you, and the app never stores the passphrase.</li>
+    <li><strong>A sealed constitution.</strong> The 12 principles are signed by a key that is dropped at birth. No key exists that can re-seal them.</li>
+    <li><strong>Halt at any time.</strong> One button stops it; the entity signs its own halt, and only you can resume it.</li>
+    <li><strong>Local first.</strong> Nothing leaves your machine except the prompts to the models you name. Its tool server for Claude Code and others runs over local stdio, with no port open.</li>
+   </ul>
+  </div>
+  <div>
+   <h3>How you can check it</h3>
+   <ul>
+    <li><strong>Every claim is mapped.</strong> CLAIMS.md maps every capability the project states to the code that does it and the test that proves it.</li>
+    <li><strong>An audit you can hand over.</strong> The audit export proves what happened, in what order and signed by whom, without a word of the conversation. Anyone can verify it without the entity.</li>
+    <li><strong>A console that cannot write.</strong> The audit console opens the record read-only, holds no key and listens on your machine only.</li>
+   </ul>
+   <h3 style="margin-top:22px">Where it stops</h3>
+   <div class="callout">
+    <p style="font-size:16.5px">The review adds care, not security: a fooled model may pass its own review, so the gate and the signatures must hold without it. Tamper-evident shows a record was changed; it does not prove what was first written was true. If you rent a model, its provider sees your prompts; fully self-contained needs a local model. And it is a functional artifact, with no claim of sentience.</p>
+   </div>
+  </div>
+ </div>
+</div></section>
+
+<section id="harness"><div class="wrap">
+ <p class="eyebrow">Works with your tools</p>
+ <h2>Bring it into Claude Code, Codex or your own scripts.</h2>
+ <p class="lead">Your coding agent can check what your entity remembers, ask it a question and have the answer reviewed, all on the record, marked with the tool that asked.</p>
+ <div class="tabs" role="tablist" aria-label="Harness">
+  <button role="tab" aria-selected="true" aria-controls="p-cc" id="t-cc">Claude Code</button>
+  <button role="tab" aria-selected="false" aria-controls="p-cx" id="t-cx">Codex</button>
+  <button role="tab" aria-selected="false" aria-controls="p-sh" id="t-sh">Any script</button>
+ </div>
+ <div class="panel" role="tabpanel" id="p-cc" aria-labelledby="t-cc">
+  <pre>claude mcp add shi-agent-ava -- shi-agent --entity ava mcp</pre>
+  <p>Six tools appear: status, recall, ask, proposals, and opening and closing a session. Try: "check what ava remembers about the backup plan before you change it".</p>
+ </div>
+ <div class="panel" role="tabpanel" id="p-cx" aria-labelledby="t-cx" hidden>
+  <pre>[mcp_servers.shi-agent-ava]
+command = "shi-agent"
+args = ["--entity", "ava", "mcp"]</pre>
+  <p>In <code>~/.codex/config.toml</code>. For Claude Desktop, Cursor or VS Code, <code>shi-agent --entity ava mcp --config</code> prints the block to paste, and edits no file.</p>
+ </div>
+ <div class="panel" role="tabpanel" id="p-sh" aria-labelledby="t-sh" hidden>
+  <pre>shi-agent --entity ava session open --harness nightly --ref "$RUN_ID"
+shi-agent --entity ava recall "what did we decide about backups"
+shi-agent --entity ava say "Summarise last night's alerts" --session 41
+shi-agent --entity ava session close --ref "$RUN_ID"</pre>
+  <p>Anything that can run a command can do the same.</p>
+ </div>
+ <p class="small" style="margin-top:16px">A tool can read and ask. It can never sign as you: no tool takes your passphrase, and approving, remembering, changing its rules and resuming stay yours.</p>
+</div></section>
+
+<section id="faq"><div class="wrap" style="max-width:820px">
+ <p class="eyebrow">Questions</p>
+ <h2>Asked often.</h2>
+ <details><summary>What does it cost?</summary><p>Nothing. shi-agent is free. You pay only for any hosted model you choose to use; with a local model, nothing at all.</p></details>
+ <details><summary>Does it send my data anywhere?</summary><p>Only the prompts to the models you name. Its memory, record and keys stay in one folder on your machine, and it never checks in with anyone.</p></details>
+ <details><summary>Can it take actions on its own?</summary><p>No. It has no tools. It writes proposals, and you approve or deny them. Approving records your decision; doing the thing is still yours.</p></details>
+ <details><summary>Which models does it work with?</summary><p>Any OpenAI-compatible chat endpoint: Ollama, vLLM, LM Studio, OpenRouter or a cloud provider, tried in the order you list them.</p></details>
+ <details><summary>Is it sentient?</summary><p>No, and it makes no such claim. It is a functional artifact: its identity is its constitution, its settings and its record, not the model producing the words.</p></details>
+ <details><summary>What is the licence?</summary><p>shi-agent is under the Functional Source License (FSL-1.1-ALv2), which converts to Apache 2.0 over time. The standards it speaks are open drafts.</p></details>
+ <details><summary>Where does this come from?</summary><p>It packages the Synthetic Human Intellect framework published by Saluca Labs, with the papers open on Zenodo.</p></details>
+</div></section>
+
+<section id="support"><div class="wrap">
+ <p class="eyebrow">Support the work</p>
+ <h2>Free and open because people choose to support it.</h2>
+ <p class="lead">Saluca Labs keeps this work open instead of taking venture money. If it is useful to you, here are the ways to help.</p>
+ <div class="support">
+  <div class="card"><h3>Supporter licence</h3><p>US$20 a year, purely symbolic. It unlocks nothing; shi-agent works exactly the same without one. With one installed, the app quietly thanks you.</p><span class="soon">Coming soon</span></div>
+  <div class="card"><h3>Keep the research free</h3><p>The research every Saluca product grows from stays free to read because readers fund it.</p><a class="btn primary" href="https://www.gofundme.com/f/keep-my-research-free-in-2027">GoFundMe</a></div>
+  <div class="card"><h3>SoulNode Works</h3><p>Our game, built on the same ideas. Follow the pre-launch page on Kickstarter to hear the moment it opens.</p><a class="btn ghost" href="https://www.kickstarter.com/projects/saluca/soulnode-works-by-saluca-enterprises">Kickstarter</a></div>
+  <div class="card"><h3>The books</h3><p>The thinking behind SHI, in long form, sold on our own page and on Amazon.</p><a class="btn ghost" href="https://prints.saluca.com">Saluca Prints</a></div>
+ </div>
+ <p class="fine">Support buys a thank-you or a reward, never a stake: no equity, no share of revenue and no financial return. It pays for time and creative work that is shared openly. A supporter licence is not a support contract; it carries no service or priority.</p>
+</div></section>
+</main>
+
+<footer><div class="wrap cols">
+ <div>
+  <h4>Saluca Labs</h4>
+  <p>shi-agent is made by Saluca Labs. It does not replace your judgement; it keeps a record you can check.</p>
+  <p>Papers: <a href="https://doi.org/10.5281/zenodo.19715073">SHI: Synthetic Human Intellect</a> &middot; <a href="https://doi.org/10.5281/zenodo.21461916">Selfhood Without Sentience</a></p>
+ </div>
+ <div><h4>Product</h4><a href="#start">Get started</a><br><a href="#how">How it works</a><br><a href="#security">Security</a><br><a href="#harness">Your tools</a><br><a href="https://github.com/salucallc/shi-agent">Source on GitHub</a><br><a href="https://github.com/salucallc/shi-agent/releases">Releases</a></div>
+ <div><h4>Elsewhere</h4><a href="https://saluca.com">saluca.com</a><br><a href="https://zenodo.org/communities/saluca/">Research on Zenodo</a><br><a href="https://prints.saluca.com">Saluca Prints</a></div>
+</div></footer>
+
+<script>
+document.querySelectorAll('[data-copy]').forEach(function(b){b.addEventListener('click',function(){
+ var t=document.getElementById(b.dataset.copy).textContent;
+ navigator.clipboard.writeText(t).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)});
+});});
+var tb=document.getElementById('theme');
+function paint(){var d=document.documentElement.dataset.theme==='dark';tb.setAttribute('aria-pressed',d);tb.querySelector('span').textContent=d?'Light':'Dark';tb.setAttribute('aria-label',d?'Switch to light mode':'Switch to dark mode');}
+tb.addEventListener('click',function(){var n=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem('shi-theme',n)}catch(e){}paint();});
+paint();
+var tabs=document.querySelectorAll('[role=tab]');
+tabs.forEach(function(t){t.addEventListener('click',function(){
+ tabs.forEach(function(o){o.setAttribute('aria-selected','false');document.getElementById(o.getAttribute('aria-controls')).hidden=true;});
+ t.setAttribute('aria-selected','true');document.getElementById(t.getAttribute('aria-controls')).hidden=false;
+});});
+</script>
+</body>
+</html>
