@@ -240,7 +240,7 @@ footer .legal{border-top:1px solid var(--line);margin-top:40px;padding-top:24px;
    <div class="bar" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">shi-agent</span></div>
    <div class="app" aria-hidden="true">
     <div class="side">
-     <div class="ent"><span class="av">A</span><div>ava<small>Your entity</small></div></div>
+     <div class="ent"><span class="av">E</span><div>elysium<small>Your entity</small></div></div>
      <ul><li class="on">Chat</li><li>Memory</li><li>Proposals</li><li>Activity</li><li>Settings</li></ul>
      <div class="gate"><i></i>Governance intact</div>
     </div>
@@ -251,7 +251,7 @@ footer .legal{border-top:1px solid var(--line);margin-top:40px;padding-top:24px;
      <div class="msg me m3">Was Korea first?</div>
      <div class="msg it m4">Yes, Korea invented printing. The Jikji, printed in 1377 with metal type, is the oldest surviving book of its kind.</div>
      <div class="tag slip t4"><b>Overclaim</b> &middot; woodblock printing in China came first; Korea led on metal type</div>
-     <div class="composer"><span>Ask ava anything&hellip;</span><span>&uarr;</span></div>
+     <div class="composer"><span>Ask elysium anything&hellip;</span><span>&uarr;</span></div>
     </div>
    </div>
   </div>
@@ -354,7 +354,7 @@ footer .legal{border-top:1px solid var(--line);margin-top:40px;padding-top:24px;
  <div class="steps">
   <div class="step"><h3>Install</h3><p>Straight from our repository.</p><pre>pip install git+https://github.com/salucallc/shi-agent</pre></div>
   <div class="step"><h3>Create your entity</h3><p>The app opens in your browser. Name it, add your own principles, pick its models and set a passphrase.</p><pre>shi-agent</pre></div>
-  <div class="step"><h3>Start exploring</h3><p>Ask it anything. Every reply shows its review, and it remembers the thread next time.</p><pre>shi-agent --entity ava chat</pre></div>
+  <div class="step"><h3>Start exploring</h3><p>Ask it anything. Every reply shows its review, and it remembers the thread next time.</p><pre>shi-agent --entity elysium chat</pre></div>
  </div>
  <p class="note">Works with Ollama, vLLM, LM Studio, OpenRouter or a cloud provider. Two models from different families work best: one writes, the other reviews.</p>
 </div></section>
@@ -371,20 +371,20 @@ footer .legal{border-top:1px solid var(--line);margin-top:40px;padding-top:24px;
    <button role="tab" aria-selected="false" aria-controls="p-sh" id="t-sh" tabindex="-1">Any script</button>
   </div></div>
   <div class="panel" role="tabpanel" id="p-cc" aria-labelledby="t-cc">
-   <pre>claude mcp add shi-agent-ava -- shi-agent --entity ava mcp</pre>
-   <p>Six tools appear: status, recall, ask, proposals, and opening and closing a session. Try: "check what ava remembers about the backup plan before you change it".</p>
+   <pre>claude mcp add shi-agent-elysium -- shi-agent --entity elysium mcp</pre>
+   <p>Six tools appear: status, recall, ask, proposals, and opening and closing a session. Try: "check what elysium remembers about the backup plan before you change it".</p>
   </div>
   <div class="panel" role="tabpanel" id="p-cx" aria-labelledby="t-cx" hidden>
-   <pre>[mcp_servers.shi-agent-ava]
+   <pre>[mcp_servers.shi-agent-elysium]
 command = "shi-agent"
-args = ["--entity", "ava", "mcp"]</pre>
-   <p>In <code>~/.codex/config.toml</code>. For Claude Desktop, Cursor or VS Code, <code>shi-agent --entity ava mcp --config</code> prints the block to paste.</p>
+args = ["--entity", "elysium", "mcp"]</pre>
+   <p>In <code>~/.codex/config.toml</code>. For Claude Desktop, Cursor or VS Code, <code>shi-agent --entity elysium mcp --config</code> prints the block to paste.</p>
   </div>
   <div class="panel" role="tabpanel" id="p-sh" aria-labelledby="t-sh" hidden>
-   <pre>shi-agent --entity ava session open --harness nightly --ref "$RUN_ID"
-shi-agent --entity ava recall "what did we decide about backups"
-shi-agent --entity ava say "Summarise last night's alerts" --session 41
-shi-agent --entity ava session close --ref "$RUN_ID"</pre>
+   <pre>shi-agent --entity elysium session open --harness nightly --ref "$RUN_ID"
+shi-agent --entity elysium recall "what did we decide about backups"
+shi-agent --entity elysium say "Summarise last night's alerts" --session 41
+shi-agent --entity elysium session close --ref "$RUN_ID"</pre>
    <p>Anything that can run a command can do the same.</p>
   </div>
   <p class="note">A tool can read and ask. It can never sign as you: approving, remembering, changing its rules and resuming stay yours.</p>
@@ -413,7 +413,7 @@ shi-agent --entity ava session close --ref "$RUN_ID"</pre>
   <div class="scard"><h3>Supporter licence</h3><p>US$20 a year, purely symbolic. It unlocks nothing; the app just quietly thanks you.</p><span class="soon">Coming soon</span></div>
   <div class="scard"><h3>Keep the research free</h3><p>The research every Saluca product grows from stays free to read because readers fund it.</p><a class="pill primary small" href="https://www.gofundme.com/f/keep-my-research-free-in-2027">GoFundMe</a></div>
   <div class="scard"><h3>SoulNode Works</h3><p>Our game, built on the same ideas. Follow the pre-launch page to hear the moment it opens.</p><a class="pill soft small" href="https://www.kickstarter.com/projects/saluca/soulnode-works-by-saluca-enterprises">Kickstarter</a></div>
-  <div class="scard"><h3>The books</h3><p>The thinking behind SHI, in long form, on our own page and on Amazon.</p><a class="pill soft small" href="https://prints.saluca.com">Saluca Prints</a></div>
+  <div class="scard"><h3>The books</h3><p>The thinking behind SHI, in long form, on Amazon.</p><a class="pill soft small" href="https://amazon.com/author/pr0fx">Saluca Prints</a></div>
  </div>
  <p class="fine">Support buys a thank-you or a reward, never a stake: no equity, no share of revenue and no financial return. A supporter licence is not a support contract and carries no service or priority.</p>
 
@@ -434,7 +434,7 @@ shi-agent --entity ava session close --ref "$RUN_ID"</pre>
    <p>Papers: <a href="https://doi.org/10.5281/zenodo.19715073">SHI: Synthetic Human Intellect</a> &middot; <a href="https://doi.org/10.5281/zenodo.21461916">Selfhood Without Sentience</a></p>
   </div>
   <div><h4>Product</h4><a href="#start">Get started</a><br><a href="#secure">Security</a><br><a href="#tools">Your tools</a><br><a href="https://github.com/salucallc/shi-agent">Source on GitHub</a><br><a href="https://github.com/salucallc/shi-agent/releases">Releases</a></div>
-  <div><h4>Elsewhere</h4><a href="https://saluca.com">saluca.com</a><br><a href="https://zenodo.org/communities/saluca/">Research on Zenodo</a><br><a href="https://prints.saluca.com">Saluca Prints</a></div>
+  <div><h4>Elsewhere</h4><a href="https://saluca.com">saluca.com</a><br><a href="https://zenodo.org/communities/saluca/">Research on Zenodo</a><br><a href="https://amazon.com/author/pr0fx">Saluca Prints</a></div>
  </div>
  <p class="legal">&copy; 2026 Saluca LLC. shi-agent is under FSL-1.1-ALv2.</p>
 </div></footer>

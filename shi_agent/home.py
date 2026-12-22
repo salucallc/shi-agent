@@ -131,7 +131,7 @@ def gate_report(home: Path, chain: Chain | None = None) -> tuple[list[Check], di
         gp = g.payload
         info["genesis"] = gp
         dri_pub, op_pub = gp["dri_pubkey"], gp["operating_pubkey"]
-        ok, msg = chain.verify(allowed_signers={dri_pub, op_pub})
+        ok, msg = chain.verify(allowed_signers={dri_pub, op_pub}, dri_pub=dri_pub)
         checks.append(Check("chain", ok, msg))
         checks.append(Check("genesis signer", g.signer == dri_pub,
                             "block 0 signed by the DRI" if g.signer == dri_pub else "genesis was not signed by the DRI"))
@@ -188,9 +188,17 @@ def gate_report(home: Path, chain: Chain | None = None) -> tuple[list[Check], di
     return checks, info
 
 
+def private_dir(home: Path) -> None:
+    """The home holds every conversation: on Linux and macOS, owner-only (0700), whatever the umask.
+    Windows homes sit under the user's profile, which other users cannot read by default."""
+    if os.name == "posix" and Path(home).is_dir():
+        os.chmod(home, 0o700)
+
+
 def open_entity(home: Path) -> Entity:
     """The boot gate. Every check must pass; anything that cannot be checked is a refusal."""
     home = Path(home)
+    private_dir(home)
     if not (home / "keys/operating.pem").exists():
         raise Halt(f"not an entity home, or incomplete: {home / 'keys/operating.pem'} is missing")
     chain = Chain(home / "chain.db") if (home / "chain.db").exists() else None

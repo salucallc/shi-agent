@@ -52,7 +52,7 @@ def req(srv, path, method="GET", body=None, cookie=True, host=None, headers=None
     c = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=10)
     h = {"Host": host or f"127.0.0.1:{srv.port}"}
     if cookie:
-        h["Cookie"] = f"shi_console={srv.token}"
+        h["Cookie"] = f"{srv.cookie}={srv.token}"
     if body is not None:
         h["Content-Type"] = "application/x-www-form-urlencoded"
     h.update(headers or {})
@@ -132,7 +132,7 @@ def test_halt_needs_the_form_token(home, srv):
 
 def test_halt_is_written_by_the_entity_not_the_console(home, srv):
     before = snapshot(home)[0]
-    status, headers, _ = req(srv, "/halt", "POST", f"csrf={srv.token}&reason=checking+something")
+    status, headers, _ = req(srv, "/halt", "POST", f"csrf={srv.csrf}&reason=checking+something")
     assert status == 303 and (home / "halt.request").exists()
     assert snapshot(home)[0] == before                         # the console wrote no block
     with pytest.raises(Halt, match="DRI's request"):

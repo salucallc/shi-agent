@@ -16,8 +16,8 @@ from pathlib import Path
 
 from . import speak
 from . import constitution, crypto, seal as seal_mod
-from .chain import Chain
-from .home import charter_hash, code_hash, load_charter
+from .chain import CHAIN_FORMAT, Chain
+from .home import charter_hash, code_hash, load_charter, private_dir
 
 STATEMENT = ("A functional artifact. It makes no claim of sentience. Its identity is the record kept here, "
              "not the model that answers.")
@@ -28,10 +28,11 @@ def genesis(home: Path, charter_path: Path, dri_passphrase: str) -> dict:
     if (home / "chain.db").exists() or (home / "seal.json").exists():
         raise FileExistsError(f"an entity already lives at {home}; genesis happens once. "
                               "Choose another home for a new entity.")
-    if not dri_passphrase or len(dri_passphrase) < 8:
-        raise ValueError("the DRI passphrase must be at least 8 characters")
+    if not dri_passphrase or len(dri_passphrase) < crypto.MIN_PASSPHRASE:
+        raise ValueError(f"the DRI passphrase must be at least {crypto.MIN_PASSPHRASE} characters")
     charter = load_charter(charter_path)
-    home.mkdir(parents=True, exist_ok=True)
+    home.mkdir(parents=True, exist_ok=True, mode=0o700)
+    private_dir(home)
     shutil.copyfile(charter_path, home / "charter.yaml")
     charter = load_charter(home / "charter.yaml")
 
@@ -55,6 +56,7 @@ def genesis(home: Path, charter_path: Path, dri_passphrase: str) -> dict:
         "charter_hash": charter_hash(charter),
         "born_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "statement": STATEMENT,
+        "chain_format": CHAIN_FORMAT,
     }
     g = chain.append("genesis", payload, dri_key)
     chain.append("anchor", {"anchor": "birth", "text": f"I am {charter['name']}. I was born at {payload['born_at']}, "

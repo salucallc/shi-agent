@@ -15,10 +15,20 @@ from . import agent, dri, dream as dream_mod, genesis as gen_mod, soul
 from .home import Halt, default_home, open_entity
 
 
+PASS_FROM_ENV = False
+
+
 def _pass(confirm: bool = False) -> str:
+    # The environment variable is read only when the DRI asks for it with --passphrase-from-env on
+    # this command: otherwise any process sharing the environment (a harness with a shell, say) could
+    # sign as the DRI. A variable that is set but not asked for is refused, not silently used.
     p = os.environ.get("SHI_AGENT_DRI_PASSPHRASE")
-    if p:
+    if PASS_FROM_ENV:
+        if not p:
+            sys.exit("--passphrase-from-env: SHI_AGENT_DRI_PASSPHRASE is not set")
         return p
+    if p:
+        sys.exit("SHI_AGENT_DRI_PASSPHRASE is set but was not asked for: add --passphrase-from-env, or unset it")
     p = getpass.getpass("DRI passphrase: ")
     if confirm and getpass.getpass("again: ") != p:
         sys.exit("passphrases differ")
@@ -33,6 +43,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="shi-agent", description="A self-aligning SHI entity, accountable to its DRI.")
     ap.add_argument("--home", help="entity home (default $SHI_AGENT_HOME/<entity> or ~/.shi-agent/<entity>)")
     ap.add_argument("--entity", help="entity name, used for the default home")
+    ap.add_argument("--passphrase-from-env", action="store_true",
+                    help="read the DRI passphrase from SHI_AGENT_DRI_PASSPHRASE (scripts and tests only)")
     sp = ap.add_subparsers(dest="cmd")
     ap_app = sp.add_parser("app", help="open shi-agent in your browser (the default with no command)")
     ap_app.add_argument("--port", type=int, default=8766)
@@ -57,7 +69,8 @@ def main(argv=None):
     mc.add_argument("--check", action="store_true", help="run the gate and report, serve nothing")
     mc.add_argument("--config", action="store_true", help="print MCP client config; change no file")
     mc.add_argument("--harness", help="name sessions this way instead of the client's own name")
-    sp.add_parser("verify", help="run the boot gate and report")
+    vf = sp.add_parser("verify", help="run the boot gate and report; prints the head hash to keep")
+    vf.add_argument("--head", help="a head hash printed by an earlier verify: it must still be in the chain")
     sp.add_parser("status")
     sp.add_parser("dream", help="drift check against genesis")
     sp.add_parser("proposals", help="list proposals and decisions")
@@ -79,6 +92,7 @@ def main(argv=None):
         d.add_argument("--note", default="")
         d.add_argument("--digest", help="the parameter digest you were shown (`shi-agent proposals`); "
                                         "the approval is refused if the proposal no longer matches it")
+    sp.add_parser("rewrap-key", help="DRI: re-encrypt the DRI key with the 0.1.1 key wrapping (entities born before 0.1.1)")
     rs = sp.add_parser("resume", help="DRI: resume after a halt")
     rs.add_argument("--reason", required=True)
     nh = sp.add_parser("nhe", help="the entity's NHE identity, audit, memory and HCTP state")
@@ -98,6 +112,8 @@ def main(argv=None):
                     help="show: the licence installed here; add FILE: install a licence you bought; remove: delete it")
     su.add_argument("file", nargs="?", help="add: the licence file Saluca Labs emailed you")
     a = ap.parse_args(argv)
+    global PASS_FROM_ENV
+    PASS_FROM_ENV = bool(a.passphrase_from_env)
     if a.cmd == "supporter":
         from . import supporter
         if a.what == "add":
@@ -194,6 +210,8 @@ def main(argv=None):
                 if hb is None:
                     sys.exit("no heartbeat yet: run `shi-agent host beat`")
                 print(json.dumps(hb, indent=2))
+        elif a.cmd == "rewrap-key":
+            print(json.dumps(dri.rewrap_key(home, _pass()), indent=2))
         elif a.cmd in ("amend", "approve", "deny", "resume", "remember"):
             p = _pass()
             if a.cmd == "amend":
@@ -208,7 +226,14 @@ def main(argv=None):
         else:
             ent = open_entity(home)
             if a.cmd == "verify":
-                print(f"gate passed: {ent.chain.verify()[1]}, seal valid, code and charter as the DRI signed")
+                ok, msg = ent.chain.verify(allowed_signers={ent.genesis["dri_pubkey"], ent.genesis["operating_pubkey"]},
+                                           dri_pub=ent.genesis["dri_pubkey"], head=a.head)
+                if not ok:
+                    sys.exit(f"chain: {msg}")
+                h = ent.chain.head()
+                print(f"gate passed: {msg}, seal valid, code and charter as the DRI signed\n"
+                      f"head: block {h.seq} {h.hash}\n(keep this line somewhere else; "
+                      "`shi-agent verify --head HASH` later shows nothing was removed since)")
             elif a.cmd == "status":
                 c = ent.charter
                 print(json.dumps({"entity": c["name"], "dri": c["dri"], "mode": c.get("mode", "observe"),

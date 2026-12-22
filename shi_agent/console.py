@@ -16,6 +16,8 @@ Same split as the salucaos oversight console (salucaos docs/console.md):
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
 import html
 import json
 import os
@@ -24,7 +26,7 @@ import time
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 from . import constitution, export as export_mod, observe, soul, supporter, theme
 from .chain import Chain
@@ -34,7 +36,6 @@ from .home import HALT_REQUEST, PRECEDENCE, gate_report
 STATIC = Path(__file__).resolve().parent / "static"
 STATIC_FILES = {"saluca-palette.css", "console.css", "shi-agent.css", "theme-dark.css", "shi-agent.js"}
 PAGE = 50
-COOKIE = "shi_console"
 HEADERS = {
     "Content-Security-Policy": "default-src 'none'; style-src 'self'; form-action 'self'; "
                                "frame-ancestors 'none'; base-uri 'none'",
@@ -506,9 +507,9 @@ def page_chain(v: View, q) -> tuple[str, str]:
         page = 1
     blocks = v.chain.blocks(kind=kind, limit=PAGE, offset=(page - 1) * PAGE, newest_first=True)
     kinds = [r[0] for r in v.chain.db.execute("SELECT DISTINCT kind FROM blocks ORDER BY kind")]
-    chips = "".join(f'<a href="/chain{"?kind=" + k if k else ""}"{CUR if kind == k else ""}>'
+    chips = "".join(f'<a href="/chain{"?kind=" + esc(quote(k)) if k else ""}"{CUR if kind == k else ""}>'
                     f'{esc(k or "All")}</a>' for k in [None, *kinds])
-    ok, msg = v.chain.verify(allowed_signers={v.dri_pub, v.op_pub})
+    ok, msg = v.chain.verify(allowed_signers={v.dri_pub, v.op_pub}, dri_pub=v.dri_pub)
     body = ('<header><h2>Chain</h2><p class="lede">The whole record: every block SHA-512 linked to the one '
             'before and signed by the DRI or the entity. Editing, inserting or removing any block breaks '
             'verification.</p></header>')
@@ -517,7 +518,7 @@ def page_chain(v: View, q) -> tuple[str, str]:
     body += table(["Block", "When", "Kind", "Signed by", "Hash"], [
         [f'<a href="/block/{b.seq}">{b.seq}</a>', esc(when(b.ts)), esc(b.kind), v.signer(b.signer),
          f'<span class="hash">{esc(b.hash[:32])}\u2026</span>'] for b in blocks])
-    base = "/chain?" + (f"kind={kind}&" if kind else "")
+    base = "/chain?" + (f"kind={esc(quote(kind))}&amp;" if kind else "")
     nav = ""
     if page > 1:
         nav += f'<a href="{base}page={page - 1}">Newer</a>'
@@ -584,10 +585,28 @@ class Console(ThreadingHTTPServer):
         self.token = token or secrets.token_urlsafe(24)
         super().__init__(("127.0.0.1" if host == "localhost" else host, port), Handler)
         self.port = self.server_address[1]
+        session_keys(self)
 
     @property
     def url(self) -> str:
         return f"http://127.0.0.1:{self.port}/?token={self.token}"
+
+
+def session_keys(srv) -> None:
+    """A cookie name unique to this port (cookies are not separated by port, so one name on every
+    127.0.0.1 server would carry this session to all of them) and a form token derived from, but not
+    equal to, the session token, so a page's forms never contain the session itself."""
+    srv.cookie = f"shi_session_{srv.port}"
+    srv.csrf = hmac.new(srv.token.encode(), b"shi-agent form token", hashlib.sha256).hexdigest()
+
+
+def body_length(headers, cap: int) -> int | None:
+    """The request body length, capped; None if the header is missing a number or is negative."""
+    try:
+        n = int(headers.get("Content-Length") or 0)
+    except ValueError:
+        return None
+    return min(n, cap) if n >= 0 else None
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -616,7 +635,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _cookie_ok(self) -> bool:
         c = cookies.SimpleCookie(self.headers.get("Cookie", ""))
-        return COOKIE in c and secrets.compare_digest(c[COOKIE].value, self.server.token)
+        name = self.server.cookie
+        return name in c and secrets.compare_digest(c[name].value, self.server.token)
 
     def _gate(self, url) -> bool:
         if not self._host_ok():
@@ -626,7 +646,7 @@ class Handler(BaseHTTPRequestHandler):
         tok = (q.get("token") or [""])[0]
         if tok and secrets.compare_digest(tok, self.server.token):
             self._send(303, b"", extra={"Location": url.path or "/",
-                                        "Set-Cookie": f"{COOKIE}={self.server.token}; HttpOnly; SameSite=Strict; Path=/"})
+                                        "Set-Cookie": f"{self.server.cookie}={self.server.token}; HttpOnly; SameSite=Strict; Path=/"})
             return False
         if not self._cookie_ok():
             self._send(401, b"Open the console with the link `shi-agent console` printed.",
@@ -696,10 +716,10 @@ class Handler(BaseHTTPRequestHandler):
                 title, body = page_block(v, int(p[7:]))
                 active = "/chain"
             elif p == "/halt":
-                title, body = page_halt(v, self.server.token)
+                title, body = page_halt(v, self.server.csrf)
             else:
                 return self._send(404, b"not found", "text/plain; charset=utf-8")
-            self._send(200, shell(v, active, title, body, self.server.token, self.APP).encode("utf-8"))
+            self._send(200, shell(v, active, title, body, self.server.csrf, self.APP).encode("utf-8"))
         finally:
             v.close()
 
@@ -709,9 +729,11 @@ class Handler(BaseHTTPRequestHandler):
             return
         if url.path != "/halt":
             return self._send(405, b"", "text/plain; charset=utf-8")
-        n = min(int(self.headers.get("Content-Length") or 0), 4096)
+        n = body_length(self.headers, 4096)
+        if n is None:
+            return self._send(400, b"bad Content-Length", "text/plain; charset=utf-8")
         form = parse_qs(self.rfile.read(n).decode("utf-8", "replace"))
-        if not secrets.compare_digest((form.get("csrf") or [""])[0], self.server.token):
+        if not secrets.compare_digest((form.get("csrf") or [""])[0], self.server.csrf):
             return self._send(403, b"bad form token", "text/plain; charset=utf-8")
         reason = (form.get("reason") or [""])[0].strip()
         if not reason:
