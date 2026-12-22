@@ -1,7 +1,7 @@
 """Check site/ before a deploy of shi.saluca.com. Exit 0 only when every check passes.
 
 - the Worker's CSP pins exactly the page's inline scripts (sha256), so an edited script cannot
-  ship blocked, and no script is loaded from elsewhere;
+  ship blocked; the only outside script it allows is Cloudflare Web Analytics;
 - every image the page names exists, and no file in public/ goes unused;
 - charset meta, absolute og:image and canonical on shi.saluca.com;
 - no em or en dashes in any served text.
@@ -33,6 +33,10 @@ def problems():
         out.append(f"CSP script hashes do not match the page: missing {sorted(want - have)}, stale {sorted(have - want)}")
     if re.search(r"<script[^>]+src=", page):
         out.append("the page loads a script from elsewhere")
+    allowed = {"https://static.cloudflareinsights.com"}
+    hosts = set(re.findall(r"https://[^ ;']+", csp.group(1).split("script-src", 1)[1].split(";", 1)[0]))
+    if hosts != allowed:
+        out.append(f"script-src may load from {sorted(hosts)}; only {sorted(allowed)} (Cloudflare Web Analytics) is allowed")
 
     named = set(re.findall(r"""(?:src|href|content)=["'](?:https://shi\.saluca\.com/)?(img/[^"']+)["']""", page))
     for rel in sorted(named):
