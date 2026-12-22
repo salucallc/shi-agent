@@ -51,6 +51,16 @@ NAV = [("/", "Overview"), ("/alerts", "Alerts"), ("/activity", "Activity"), ("/t
        ("/nhe", "Standards"), ("/host", "Host"), ("/glossary", "Glossary")]
 
 
+
+def shown_home(home) -> str:
+    """The home path as shown on a page: the user's own folder becomes ~, so a screenshot does not
+    carry the account name."""
+    h, base = Path(home), Path.home()
+    try:
+        return "~/" + h.resolve().relative_to(base.resolve()).as_posix()
+    except ValueError:
+        return str(h)
+
 def esc(v) -> str:
     return html.escape("" if v is None else str(v), quote=True)
 
@@ -161,7 +171,7 @@ def shell(v: View, active: str, title: str, body: str, csrf: str, app: bool = Fa
 </nav>
 <main class="content" id="main">
 {body}
-<footer class="foot"><p>{APP_FOOTER if app else CONSOLE_FOOTER} Home: <span class="mono">{esc(v.home)}</span></p></footer>
+<footer class="foot"><p>{APP_FOOTER if app else CONSOLE_FOOTER} Home: <span class="mono">{esc(shown_home(v.home))}</span></p></footer>
 </main>
 </div>
 </body>
