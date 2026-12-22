@@ -3,7 +3,7 @@
 //    trust the header over the <meta> tag (the agi.saluca.com pattern).
 // 2. Security headers. The page runs only its own inline scripts, pinned by hash below; the
 //    hashes are checked by site/check_site.py, so editing a script without updating them fails.
-const CSP = "default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'sha256-44I8qyPHT5GVhPtscX4maTORvBmY4bAaWi0FDi9AKGU=' 'sha256-QzOo9sTbYVY/EDrxaKHHakr2jtrlnCpa3sHcfFGiBUs='; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const CSP = "default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'sha256-iM0jW7coO7Zoco+wNVXpee7ZX5/whBD1VEQvr0bdUXs=' 'sha256-g8hYMmILwAP/3rj/j5kfb6DeXZdid8rDf057Qz0SkWQ='; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 const SECURITY = {
   "content-security-policy": CSP,

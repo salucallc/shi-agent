@@ -3,316 +3,442 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>shi-agent: an AI you can hold to account</title>
-<meta name="description" content="shi-agent runs one AI entity on your own machine. A sealed constitution, a second model that reviews every reply, and a signed record that only you can change. Free.">
-<meta property="og:title" content="shi-agent: an AI you can hold to account">
-<meta property="og:description" content="A sealed constitution, a review of every reply, and a signed record only you can change. Runs on your machine. Free.">
+<title>shi-agent: extend your curiosity, securely</title>
+<meta name="description" content="shi-agent is an AI that explores ideas with you, remembers where every answer came from, and says when it does not know. It runs on your own computer and keeps a record only you can change. Free.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="shi-agent: extend your curiosity, securely">
+<meta property="og:description" content="An AI that explores with you, remembers its sources and says when it does not know. On your computer, on your terms. Free.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://shi.saluca.com/">
 <meta property="og:image" content="https://shi.saluca.com/img/social-preview.jpg">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="shi-agent: an AI you can hold to account. Saluca Labs.">
+<meta property="og:image:alt" content="shi-agent by Saluca Labs.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://shi.saluca.com/">
-<meta name="color-scheme" content="light dark">
-<script>
-(function(){var t=null;try{t=localStorage.getItem('shi-theme')}catch(e){}
-if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
-document.documentElement.dataset.theme=t;})();
-</script>
 <link rel="icon" href="img/saluca-mark.png">
+<script>(function(){try{var t=localStorage.getItem("shi-theme");if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}})();</script>
 <style>
-:root{--accent:#6e0f1a;--accent-soft:#f3e7e8;--ink:#141414;--ink-soft:#2b2b2b;--muted:#5e5e5e;--rule:#d4d4d4;--paper:#fbfbfa;--panel:#f4f3ef;--grant:#2f6b3f;
---card:#ffffff;--btn-ink:#ffffff;--accent-hover:#560b14;
---serif:Georgia,Cambria,"Times New Roman",serif;--sans:"Helvetica Neue",Inter,Arial,sans-serif;--mono:"JetBrains Mono",Consolas,Menlo,monospace}
-html[data-theme=dark]{--accent:#e3939b;--accent-soft:#2c2023;--accent-hover:#d9737e;--ink:#ede9e3;--ink-soft:#d2cdc6;--muted:#a7a19a;--rule:#3a3436;--paper:#161314;--panel:#211d1e;--card:#1c1819;--grant:#7fc08f;--btn-ink:#161314}
-html[data-theme=dark] .shot{box-shadow:0 18px 40px -24px rgba(0,0,0,.8);filter:brightness(.92)}
-html[data-theme=dark] .brand img{filter:brightness(1.6)}
+:root{
+ --bg:#fafaf9;--bg2:#f2f1ee;--card:#ffffff;--line:#e5e2de;--ink:#17161a;--muted:#5a5860;--faint:#6f6c74;
+ --accent:#6e0f1a;--accent-ink:#ffffff;--accent-soft:#f5e3e5;--accent-soft-ink:#6e0f1a;
+ --ok:#1f6b3a;--ok-soft:#e3f1e7;--warn:#7d5200;--warn-soft:#f8eed6;--mem:#29437a;--mem-soft:#e5ebf7;
+ --win:#ffffff;--win-bar:#f4f3f1;--bubble-me:#6e0f1a;--bubble-me-ink:#fff;--bubble-it:#f1efec;
+ --code-bg:#17161a;--code-ink:#efece7;--shadow:0 30px 80px -30px rgba(40,20,25,.35),0 2px 6px rgba(0,0,0,.05);
+ --sans:system-ui,-apple-system,"Segoe UI Variable Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+ --mono:ui-monospace,"Cascadia Code","SFMono-Regular",Consolas,Menlo,monospace;
+}
+:root[data-theme="dark"]{
+ --bg:#121011;--bg2:#1a1718;--card:#1e1a1c;--line:#302b2d;--ink:#f2efea;--muted:#b6afa9;--faint:#a29b96;
+ --accent:#e8a0a8;--accent-ink:#1a0d10;--accent-soft:#3a2327;--accent-soft-ink:#f3c4c9;
+ --ok:#8fd3a2;--ok-soft:#1d2e23;--warn:#e2c06a;--warn-soft:#332b17;--mem:#a9bdf0;--mem-soft:#1f2538;
+ --win:#1b1819;--win-bar:#242022;--bubble-me:#e8a0a8;--bubble-me-ink:#1a0d10;--bubble-it:#2a2527;
+ --code-bg:#0b0a0a;--code-ink:#efece7;--shadow:0 30px 80px -30px rgba(0,0,0,.8),0 2px 6px rgba(0,0,0,.4);
+}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.6 var(--serif)}
-a{color:var(--accent)}
-a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img{max-width:100%;height:auto;display:block}
 .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
-.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:16px;background:var(--card);padding:8px 12px;z-index:9}
-header.top{border-bottom:1px solid var(--rule);background:var(--paper);position:sticky;top:0;z-index:5}
-header.top .wrap{display:flex;align-items:center;gap:20px;height:64px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:bold}
-.brand img{width:26px;height:auto}
-nav.links{margin-left:auto;display:flex;gap:22px;font:600 13px var(--sans);letter-spacing:.08em;text-transform:uppercase}
-nav.links a{color:var(--ink-soft);text-decoration:none}
-nav.links a:hover{color:var(--accent)}
-.theme{margin-left:18px;display:inline-flex;align-items:center;gap:8px;font:600 13px var(--sans);color:var(--ink-soft);background:transparent;border:1px solid var(--rule);border-radius:999px;padding:6px 12px;cursor:pointer}
-.theme:hover{border-color:var(--accent);color:var(--accent)}
-.theme svg{width:16px;height:16px}
-.eyebrow{font:700 12px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin:0 0 14px}
-h1{font-size:clamp(38px,5.4vw,60px);line-height:1.08;margin:0 0 22px;font-weight:normal;letter-spacing:-.01em}
-h2{font-size:clamp(28px,3.4vw,38px);line-height:1.2;font-weight:normal;margin:0 0 18px}
-h3{font-size:21px;margin:0 0 8px}
-p{margin:0 0 16px}
-.lead{font-size:21px;color:var(--ink-soft);max-width:36em}
-section{padding:84px 0;border-top:1px solid var(--rule)}
-.hero{padding:72px 0 64px;border-top:0}
-.hero-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:48px;align-items:center}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 18px}
-.btn{display:inline-block;font:700 15px var(--sans);padding:13px 22px;border-radius:6px;text-decoration:none;border:2px solid var(--accent)}
-.btn.primary{background:var(--accent);color:var(--btn-ink)}
-.btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
-.btn.ghost{color:var(--accent);background:transparent}
-.btn.ghost:hover{background:var(--accent-soft)}
-.cmd{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;font:15px var(--mono);max-width:440px}
-.cmd code{flex:1;overflow-wrap:anywhere;font-size:14px;line-height:1.45}
-.cmd button{font:600 12px var(--sans);border:1px solid var(--rule);background:var(--card);border-radius:4px;padding:5px 9px;cursor:pointer;color:var(--ink)}
-.small{font-size:15px;color:var(--muted)}
-figure{margin:0}
-.shot{border:1px solid var(--rule);border-radius:8px;box-shadow:0 18px 40px -24px rgba(20,20,20,.35);width:100%;height:auto;display:block;background:var(--card)}
-figcaption{font:14px/1.5 var(--sans);color:var(--muted);margin-top:10px}
-.facts{background:var(--panel);border-top:1px solid var(--rule);padding:26px 0}
-.facts ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:18px}
-.facts li{font:14px/1.45 var(--sans);color:var(--ink-soft)}
-.facts strong{display:block;font:600 17px var(--serif);color:var(--ink);margin-bottom:2px}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:34px;counter-reset:s}
-.step{border-top:2px solid var(--accent);padding-top:16px}
-.step::before{counter-increment:s;content:counter(s);font:700 13px var(--sans);color:var(--accent);letter-spacing:.1em}
-.step pre{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;font:14px var(--mono);overflow-x:auto;margin:10px 0 0}
-.two{display:grid;grid-template-columns:1fr 1.1fr;gap:48px;align-items:start}
-ol.turn{margin:0;padding:0;list-style:none;counter-reset:t}
-ol.turn li{position:relative;padding:0 0 18px 46px}
-ol.turn li::before{counter-increment:t;content:counter(t);position:absolute;left:0;top:2px;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--btn-ink);font:700 14px/30px var(--sans);text-align:center}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:32px}
-.card{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:24px}
-.card p{font-size:16.5px;color:var(--ink-soft);margin:0}
-.sec-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:30px}
-.sec-grid ul{margin:0;padding-left:20px}
-.sec-grid li{margin-bottom:10px;font-size:16.5px}
-.callout{background:var(--panel);border-left:3px solid var(--accent);padding:18px 22px;border-radius:0 6px 6px 0}
-.tag{font:700 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--grant)}
-.tabs{display:flex;gap:6px;margin:24px 0 0;flex-wrap:wrap}
-.tabs button{font:600 14px var(--sans);border:1px solid var(--rule);background:var(--card);padding:9px 16px;border-radius:6px 6px 0 0;cursor:pointer;color:var(--ink-soft)}
-.tabs button[aria-selected=true]{background:var(--panel);color:var(--accent);border-bottom-color:var(--panel)}
-.panel{background:var(--panel);border:1px solid var(--rule);border-radius:0 6px 6px 6px;padding:20px 22px;margin-top:-1px}
-.panel pre{font:14px/1.6 var(--mono);margin:0 0 12px;white-space:pre-wrap}
-.panel p{font-size:16px;margin:0}
-details{border-bottom:1px solid var(--rule);padding:16px 0}
-details summary{cursor:pointer;font-size:19px;list-style:none}
-details summary::after{content:"+";float:right;color:var(--accent);font:700 20px var(--sans)}
+.skip{position:absolute;left:-999px}.skip:focus{left:16px;top:12px;background:var(--card);padding:8px 12px;border-radius:8px;z-index:9}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px)}
+.top .wrap{display:flex;align-items:center;gap:14px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;text-decoration:none;letter-spacing:-.01em;font-size:18px;margin-right:auto}
+.brand img{width:28px;height:28px;border-radius:7px}
+:root[data-theme="dark"] .brand img{background:#f2efea;padding:2px}
+.links{display:flex;gap:26px;font-size:15px;margin-right:12px}
+.links a{text-decoration:none;color:var(--muted)}.links a:hover{color:var(--ink)}
+.pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:12px 22px;font:600 15px var(--sans);text-decoration:none;border:0;cursor:pointer;white-space:nowrap}
+.pill svg{width:17px;height:17px}
+.pill.primary{background:var(--accent);color:var(--accent-ink)}
+.pill.primary:hover{filter:brightness(1.12)}
+.pill.soft{background:var(--bg2);color:var(--ink);border:1px solid var(--line)}
+.pill.soft:hover{background:var(--line)}
+.pill.small{padding:8px 15px;font-size:14px}
+.theme{background:var(--bg2);border:1px solid var(--line);color:var(--ink);border-radius:999px;width:40px;height:40px;display:grid;place-items:center;cursor:pointer;flex:none}
+.theme svg{width:18px;height:18px}
+.theme .sun{display:none}:root[data-theme="dark"] .theme .sun{display:block}:root[data-theme="dark"] .theme .moon{display:none}
+
+.hero{text-align:center;padding:76px 0 0;overflow-x:clip}
+.badge{display:inline-block;font:600 12.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--accent-soft-ink);background:var(--accent-soft);border-radius:999px;padding:7px 14px}
+h1{font-size:clamp(46px,7.8vw,96px);line-height:1;letter-spacing:-.045em;font-weight:620;margin:22px auto 0}
+h1 em{font-style:normal;color:var(--accent);display:block}
+.sub{font-size:clamp(18px,2vw,21px);color:var(--muted);max-width:660px;margin:24px auto 0;line-height:1.55}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:32px}
+.meta{font-size:14px;color:var(--faint);margin-top:16px}
+
+.window{background:var(--win);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden;text-align:left}
+.bar{display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--win-bar);border-bottom:1px solid var(--line)}
+.dot{width:12px;height:12px;border-radius:50%;background:#ff5f57}.dot:nth-child(2){background:#febc2e}.dot:nth-child(3){background:#28c840}
+.bar .title{margin:0 auto;font:600 13px var(--sans);color:var(--muted);padding-right:44px}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:460px}
+.side{border-right:1px solid var(--line);padding:18px 14px;font-size:14px;color:var(--muted)}
+.side .ent{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:var(--bg2);color:var(--ink);font-weight:600}
+.side .ent small{display:block;font-weight:400;color:var(--faint);font-size:12.5px}
+.av{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#6e0f1a,#c45a68);display:grid;place-items:center;color:#fff;font:700 13px var(--sans);flex:none}
+.side ul{list-style:none;margin:16px 0 0;padding:0}.side li{padding:7px 10px;border-radius:8px}
+.side li.on{background:var(--bg2);color:var(--ink)}
+.side .gate{margin-top:18px;font-size:12.5px;display:flex;gap:8px;align-items:center;color:var(--ok)}
+.side .gate i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
+.chat{padding:22px 26px;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:80%;padding:11px 15px;border-radius:18px;font-size:15px;line-height:1.5;animation:in .5s ease backwards}
+.me{align-self:flex-end;background:var(--bubble-me);color:var(--bubble-me-ink);border-bottom-right-radius:6px}
+.it{align-self:flex-start;background:var(--bubble-it);border-bottom-left-radius:6px}
+.tag{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;font:600 12.5px var(--sans);border-radius:999px;padding:5px 11px;margin-top:-6px;animation:in .5s ease backwards}
+.tag.slip{background:var(--warn-soft);color:var(--warn)}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.mem{background:var(--mem-soft);color:var(--mem)}
+.tag b{font-weight:700}
+.m1{animation-delay:.3s}.m2{animation-delay:1.1s}.t2{animation-delay:1.8s}.m3{animation-delay:2.6s}.m4{animation-delay:3.4s}.t4{animation-delay:4.1s}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){.msg,.tag{animation:none}}
+.composer{margin-top:auto;border:1px solid var(--line);border-radius:16px;padding:12px 14px;color:var(--faint);font-size:14.5px;display:flex;justify-content:space-between;align-items:center}
+.composer span:last-child{width:30px;height:30px;border-radius:50%;background:var(--bg2);display:grid;place-items:center}
+.stage{margin:60px auto 0;max-width:980px;position:relative}
+.stage::before{content:"";position:absolute;inset:8% -6% -10%;background:radial-gradient(60% 60% at 50% 40%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%);filter:blur(30px);z-index:-1}
+.caption{font-size:14px;color:var(--faint);text-align:center;margin:18px auto 0;max-width:640px}
+
+section{padding:120px 0 0}
+.head{text-align:center;max-width:740px;margin:0 auto}
+h2{font-size:clamp(34px,4.6vw,56px);line-height:1.06;letter-spacing:-.035em;font-weight:620;margin:0}
+.head p{color:var(--muted);font-size:19px;margin:18px auto 0}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:48px}
+.card{background:var(--bg2);border-radius:24px;padding:30px 28px}
+.card .ico{width:44px;height:44px;border-radius:14px;background:var(--accent-soft);color:var(--accent-soft-ink);display:grid;place-items:center}
+.card .ico svg{width:22px;height:22px}
+.card h3{font-size:21px;margin:18px 0 8px;letter-spacing:-.02em}
+.card p{margin:0;color:var(--muted);font-size:15.5px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:48px}
+.stat{background:var(--bg2);border-radius:24px;padding:28px 26px}
+.stat .n{font-size:56px;font-weight:620;letter-spacing:-.04em;line-height:1}
+.stat h3{font-size:17px;margin:14px 0 6px;letter-spacing:-.01em}
+.stat p{margin:0;color:var(--muted);font-size:15px;line-height:1.5}
+.note{text-align:center;font-size:14px;color:var(--faint);margin-top:22px}
+.row{display:grid;grid-template-columns:1fr 1.15fr;gap:64px;align-items:center;margin-top:96px}
+.row.flip{grid-template-columns:1.15fr 1fr}.row.flip .txt{order:2}
+.txt h3{font-size:clamp(28px,3.2vw,40px);line-height:1.1;letter-spacing:-.03em;font-weight:620;margin:0}
+.txt p{color:var(--muted);font-size:18px;margin:18px 0 0}
+.txt ul{margin:20px 0 0;padding:0;list-style:none}
+.txt li{padding:10px 0 10px 30px;position:relative;border-top:1px solid var(--line);font-size:16px}
+.txt li::before{content:"";position:absolute;left:4px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.frame{border-radius:20px;border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden;background:var(--win);margin:0}
+.frame figcaption{font-size:13.5px;color:var(--faint);padding:12px 16px;border-top:1px solid var(--line)}
+
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:48px;counter-reset:s}
+.step{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:28px;counter-increment:s}
+.step::before{content:counter(s);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--accent-soft);color:var(--accent-soft-ink);font-weight:700}
+.step h3{font-size:20px;margin:18px 0 8px;letter-spacing:-.015em}
+.step p{color:var(--muted);margin:0;font-size:15.5px}
+code,pre{font-family:var(--mono)}
+.step pre{margin:16px 0 0;background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:12px 14px;font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cmd{display:flex;align-items:center;gap:10px;background:var(--code-bg);color:var(--code-ink);border-radius:14px;padding:10px 10px 10px 18px;max-width:560px;margin:26px auto 0;text-align:left}
+.cmd code{flex:1;font-size:14px;overflow-wrap:anywhere;line-height:1.45}
+.cmd code::before{content:"$ ";opacity:.5}
+.cmd button{background:#2b2729;color:#efece7;border:0;border-radius:10px;padding:8px 14px;font:600 13.5px var(--sans);cursor:pointer}
+.cmd button:hover{background:#3a3537}
+
+.trust{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:48px}
+.tcard{background:var(--bg2);border-radius:24px;padding:30px}
+.tcard h3{font-size:22px;letter-spacing:-.02em;margin:0 0 6px}
+.tcard ul{margin:0;padding:0;list-style:none}
+.tcard li{padding:12px 0;border-top:1px solid var(--line);color:var(--muted);font-size:15.5px}
+.tcard li:first-child{border-top:0}
+.tcard li b{color:var(--ink);display:block;font-weight:650}
+.tcard.limits{background:var(--accent-soft)}
+.tcard.limits h3,.tcard.limits li b{color:var(--accent-soft-ink)}
+.tcard.limits li{border-color:color-mix(in srgb,var(--accent-soft-ink) 18%,transparent);color:var(--ink)}
+
+.tools{max-width:860px;margin:48px auto 0}
+.tabs{display:inline-flex;gap:4px;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:4px}
+.tabs button{border:0;background:transparent;color:var(--muted);font:600 14.5px var(--sans);padding:9px 18px;border-radius:999px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tabwrap{text-align:center}
+.panel{margin-top:18px;background:var(--code-bg);color:var(--code-ink);border-radius:20px;padding:24px 26px;text-align:left}
+.panel pre{margin:0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.panel p{color:#bdb6b0;font-size:15px;margin:16px 0 0}
+.panel code{color:#f3c4c9}
+
+.faq{max-width:780px;margin:48px auto 0}
+details{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;padding:22px 40px 22px 0;font-size:19px;font-weight:600;letter-spacing:-.01em;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:6px;top:16px;font-size:28px;font-weight:300;color:var(--muted)}
 details[open] summary::after{content:"\2212"}
-details p{margin:12px 0 0;color:var(--ink-soft);font-size:17px}
-.support{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:30px}
-.support .card{display:flex;flex-direction:column}
-.support .card p{flex:1;margin-bottom:16px}
-.support .btn{text-align:center;font-size:14px;padding:10px 14px}
-.soon{font:700 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);border:1px solid var(--rule);border-radius:4px;padding:8px;text-align:center}
-.fine{font-size:14.5px;color:var(--muted);margin-top:22px;max-width:52em}
-footer{border-top:2px solid var(--accent);padding:40px 0 60px;font:14px/1.7 var(--sans);color:var(--muted)}
-footer .cols{display:grid;grid-template-columns:2fr 1fr 1fr;gap:30px}
-footer a{color:var(--ink-soft)}
-footer h4{font:700 12px var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
+details p{margin:0 0 22px;color:var(--muted)}
+
+.support{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:48px}
+.scard{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:26px;display:flex;flex-direction:column}
+.scard h3{font-size:19px;margin:0 0 8px;letter-spacing:-.015em}
+.scard p{color:var(--muted);font-size:15px;margin:0 0 20px;flex:1}
+.scard .pill{align-self:flex-start}
+.soon{align-self:flex-start;font:600 13px var(--sans);color:var(--muted);background:var(--bg2);border-radius:999px;padding:7px 13px}
+.fine{font-size:14px;color:var(--faint);max-width:760px;margin:24px auto 0;text-align:center}
+
+.band{margin-top:120px;background:#121011;color:#f2efea;border-radius:32px;padding:80px 24px;text-align:center;position:relative;overflow:hidden}
+:root[data-theme="dark"] .band{background:#1e1a1c}
+.band::before{content:"";position:absolute;inset:-40% 20% auto;height:420px;background:radial-gradient(closest-side,rgba(196,90,104,.35),transparent);filter:blur(20px)}
+.band h2,.band p,.band .cmd,.band .cta{position:relative}
+.band h2 em{font-style:normal;color:#e8a0a8}
+.band p{color:#bdb6b0;font-size:19px;margin:16px auto 0;max-width:560px}
+.band .cmd{background:#000}
+.band .pill.primary{background:#e8a0a8;color:#1a0d10}
+.band .pill.soft{background:#2a2527;color:#f2efea;border-color:#3a3436}
+
+footer{padding:72px 0 56px;color:var(--muted);font-size:15px}
+footer .cols{display:grid;grid-template-columns:2fr 1fr 1fr;gap:40px}
+footer h4{color:var(--ink);font-size:15px;margin:0 0 12px}
+footer a{color:var(--muted);text-decoration:none;line-height:2}footer a:hover{color:var(--ink)}
+footer p{margin:0 0 12px}
+footer .legal{border-top:1px solid var(--line);margin-top:40px;padding-top:24px;font-size:13.5px;color:var(--faint)}
+
 @media (max-width:900px){
- .theme{margin-left:auto}
- .hero-grid,.two,.sec-grid{grid-template-columns:1fr}
- .steps,.grid3{grid-template-columns:1fr}
- .facts ul{grid-template-columns:1fr 1fr}
+ .links{display:none}
+ .app{grid-template-columns:1fr}.side{display:none}
+ .stats{grid-template-columns:1fr 1fr}
+ .row,.row.flip{grid-template-columns:1fr;gap:32px;margin-top:72px}.row.flip .txt{order:0}
+ .steps,.trust,.cards{grid-template-columns:1fr}
  .support{grid-template-columns:1fr 1fr}
- nav.links{display:none}
  footer .cols{grid-template-columns:1fr}
- section{padding:60px 0}
+ section{padding-top:88px}
 }
-@media (max-width:560px){.support,.facts ul{grid-template-columns:1fr}body{font-size:17px}}
+@media (max-width:560px){
+ .stats,.support{grid-template-columns:1fr}
+ .msg{max-width:92%}
+ .chat{padding:18px}
+ .top .pill{display:none}
+ .band{border-radius:24px;padding:60px 20px}
+}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
- <a class="brand" href="#"><img src="img/saluca-mark.png" alt="">shi-agent</a>
- <nav class="links" aria-label="Sections">
-  <a href="#start">Get started</a><a href="#how">How it works</a><a href="#security">Security</a><a href="#harness">Your tools</a><a href="#support">Support</a>
- </nav>
- <button class="theme" type="button" id="theme" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span>Dark</span></button>
+ <a class="brand" href="#"><img src="img/saluca-mark.png" alt="" width="28" height="28">shi-agent</a>
+ <nav class="links" aria-label="Sections"><a href="#explore">Explore</a><a href="#secure">Securely</a><a href="#start">Get started</a><a href="#tools">Your tools</a><a href="#faq">FAQ</a></nav>
+ <a class="pill soft small" href="https://github.com/salucallc/shi-agent">GitHub</a>
+ <a class="pill primary small" href="#start">Install free</a>
+ <button class="theme" type="button" id="theme" aria-label="Switch to dark mode"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
 </div></header>
 
 <main id="main">
-<section class="hero"><div class="wrap hero-grid">
- <div>
-  <p class="eyebrow">Saluca Labs &middot; Synthetic Human Intellect</p>
-  <h1>An AI you can hold to account.</h1>
-  <p class="lead">shi-agent runs one AI entity on your own machine. It has principles it cannot change, a second model that reviews every reply, and a signed record of everything it says that only you can change.</p>
-  <div class="cta">
-   <a class="btn primary" href="#start">Install it free</a>
-   <a class="btn ghost" href="#how">See how it works</a>
-   <a class="btn ghost" href="https://github.com/salucallc/shi-agent">View the code</a>
-  </div>
-  <div class="cmd" aria-label="Install command"><code id="c1">pip install git+https://github.com/salucallc/shi-agent</code><button type="button" data-copy="c1">Copy</button></div>
-  <p class="small" style="margin-top:10px">Windows, macOS and Linux. Python 3.11 or later. Works with any OpenAI-compatible model, local or hosted.</p>
+<section class="hero"><div class="wrap">
+ <span class="badge">Free &middot; Runs on your computer</span>
+ <h1>Extend your curiosity. <em>Securely.</em></h1>
+ <p class="sub">An AI that explores ideas with you, remembers where every answer came from, and tells you when it does not know. It lives on your machine, and everything it says goes into a record only you can change.</p>
+ <div class="cta">
+  <a class="pill primary" href="#start">Install it free</a>
+  <a class="pill soft" href="#explore">See how it works</a>
  </div>
- <figure>
-  <img class="shot" src="img/app-chat.png" width="1280" height="860" alt="The shi-agent app. Each reply is tagged with its review: one aligned, one marked as a slip with a finding, and one where the entity says it has not sent a note because it cannot act in the world.">
-  <figcaption>A real session: a local model writes, a different model reviews. The second reply was flagged because it asked for details it should have had.</figcaption>
- </figure>
-</div></section>
+ <p class="meta">Windows, macOS and Linux &middot; No account &middot; Any OpenAI-compatible model, local or hosted</p>
 
-<div class="facts" role="region" aria-label="At a glance"><div class="wrap"><ul>
- <li><strong>12 sealed principles</strong>The SHI constitution, signed at birth. Nobody can edit it, including you.</li>
- <li><strong>Every reply reviewed</strong>By a second model, with its findings shown beside the reply.</li>
- <li><strong>A signed record</strong>SHA-512 linked, Ed25519 signed. Any edit or deletion shows.</li>
- <li><strong>Local first</strong>Memory, record and keys live in one folder on your machine.</li>
- <li><strong>Open standards</strong>Speaks the NHE drafts and HCTP from the IETF, from day one.</li>
-</ul></div></div>
-
-<section id="start"><div class="wrap">
- <p class="eyebrow">Get started</p>
- <h2>Running in three steps, on your own.</h2>
- <p class="lead">No account, no sign-up, nothing to contact. You need Python and at least one model you can reach.</p>
- <div class="steps">
-  <div class="step"><h3>Install</h3><p>Straight from our repository, with three dependencies.</p><pre>pip install git+https://github.com/salucallc/shi-agent</pre></div>
-  <div class="step"><h3>Create your entity</h3><p>Run it and the app opens in your browser. Name your entity, add any principles of your own, pick its models, and set a passphrase. The app checks each model answers before anything is created.</p><pre>shi-agent</pre></div>
-  <div class="step"><h3>Talk to it</h3><p>Each reply shows its review. Approve or deny what it proposes, change its settings, or halt it, all from the app. Prefer a terminal? Every action is a command too.</p><pre>shi-agent --entity ava chat</pre></div>
- </div>
- <p class="small" style="margin-top:26px">Models: Ollama, vLLM, LM Studio, OpenRouter or a cloud provider. Give it two models of different families if you can: one writes, the other reviews. Keys stay in environment variables; it refuses a key written into its settings.</p>
-</div></section>
-
-<section id="how"><div class="wrap two">
- <div>
-  <p class="eyebrow">How it works</p>
-  <h2>What happens in every reply.</h2>
-  <ol class="turn">
-   <li><strong>It gathers what it knows.</strong> Who it is, memories with their source, age and trust, promises it has not kept yet, and its last reviews.</li>
-   <li><strong>It drafts a reply</strong> with the models you chose, trying the next one if one fails.</li>
-   <li><strong>A second model reviews the draft</strong> for unverified claims, overclaiming, broken principles, broken promises, ignored corrections and answering the wrong question. A review that fails counts as "cannot tell", never as a pass.</li>
-   <li><strong>It acts on the review.</strong> By default you see the reply with its review underneath; nothing is quietly fixed. A breach of a core principle withholds the reply and halts the entity until you resume it.</li>
-   <li><strong>It records the turn</strong> on its signed chain. The next reply reads these reviews, so it learns from its own record, not from changing its code.</li>
-  </ol>
-  <p class="small">It has no tools. When it thinks something should be done, it writes a proposal and waits for you.</p>
- </div>
- <figure>
-  <img class="shot" src="img/console-turn-trace.png" width="1280" height="860" alt="The turn trace: frame, write, review, revise, review of the revision and record, with each model, its time and its token counts.">
-  <figcaption>Every turn keeps its trace: which model did what, how long it took and what it cost in tokens.</figcaption>
- </figure>
-</div></section>
-
-<section id="value"><div class="wrap">
- <p class="eyebrow">Why use it</p>
- <h2>An assistant whose word you can check.</h2>
- <div class="grid3">
-  <div class="card"><h3>It says when it does not know</h3><p>Its review flags unverified and repeated claims, so "I cannot tell" is something it says, and you can see when it should have.</p></div>
-  <div class="card"><h3>It remembers, and shows its sources</h3><p>Every memory comes with where it came from, how old it is and how far to trust it. Promises carry from one conversation to the next until they are kept.</p></div>
-  <div class="card"><h3>It asks before it acts</h3><p>It cannot act in the world. What it wants done becomes a proposal you approve or deny, and your decision is signed into the record.</p></div>
-  <div class="card"><h3>Your rules sit on top of its core</h3><p>Add your own principles. The 12 core principles always win a conflict, and both the writer and the reviewer are told so.</p></div>
-  <div class="card"><h3>You can see everything it did</h3><p>A read-only console shows every turn, review, alert and decision on one timeline, in plain sentences.</p></div>
-  <div class="card"><h3>Use the models you like</h3><p>Any OpenAI-compatible endpoint, local or hosted. Swap models without losing who it is: its identity is its constitution, settings and record, not the model.</p></div>
- </div>
-</div></section>
-
-<section id="security"><div class="wrap">
- <p class="eyebrow">Security and trust</p>
- <h2>Guarantees in code, not in a prompt.</h2>
- <p class="lead">What the entity may do is decided by code and signatures, not by asking the model nicely. Here is what holds, how you can check it, and where it stops.</p>
- <div class="sec-grid">
-  <div>
-   <h3>What holds</h3>
-   <ul>
-    <li><strong>A boot gate.</strong> Before it runs, it checks its record, its sealed constitution, and that its code and settings are what you last signed. Any failure refuses to start.</li>
-    <li><strong>You hold the keys.</strong> Changes to its rules, approvals and resuming after a halt are signed with your passphrase. The entity cannot sign as you, and the app never stores the passphrase.</li>
-    <li><strong>A sealed constitution.</strong> The 12 principles are signed by a key that is dropped at birth. No key exists that can re-seal them.</li>
-    <li><strong>Halt at any time.</strong> One button stops it; the entity signs its own halt, and only you can resume it.</li>
-    <li><strong>Local first.</strong> Nothing leaves your machine except the prompts to the models you name. Its tool server for Claude Code and others runs over local stdio, with no port open.</li>
-   </ul>
-  </div>
-  <div>
-   <h3>How you can check it</h3>
-   <ul>
-    <li><strong>Every claim is mapped.</strong> CLAIMS.md maps every capability the project states to the code that does it and the test that proves it.</li>
-    <li><strong>An audit you can hand over.</strong> The audit export proves what happened, in what order and signed by whom, without a word of the conversation. Anyone can verify it without the entity.</li>
-    <li><strong>A console that cannot write.</strong> The audit console opens the record read-only, holds no key and listens on your machine only.</li>
-   </ul>
-   <h3 style="margin-top:22px">Where it stops</h3>
-   <div class="callout">
-    <p style="font-size:16.5px">The review adds care, not security: a fooled model may pass its own review, so the gate and the signatures must hold without it. Tamper-evident shows a record was changed; it does not prove what was first written was true. If you rent a model, its provider sees your prompts; fully self-contained needs a local model. And it is a functional artifact, with no claim of sentience.</p>
+ <div class="stage">
+  <div class="window" role="img" aria-label="Illustration of the shi-agent app. You ask it to pick up where you left off on the history of printing. It recalls the earlier conversation and shows that memory's source and age. You ask whether Korea was first. Its reply says Korea invented printing, and the review tags that as an overclaim, because woodblock printing in China came earlier; Korea was first with metal movable type.">
+   <div class="bar" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">shi-agent</span></div>
+   <div class="app" aria-hidden="true">
+    <div class="side">
+     <div class="ent"><span class="av">A</span><div>ava<small>Your entity</small></div></div>
+     <ul><li class="on">Chat</li><li>Memory</li><li>Proposals</li><li>Activity</li><li>Settings</li></ul>
+     <div class="gate"><i></i>Governance intact</div>
+    </div>
+    <div class="chat">
+     <div class="msg me m1">Pick up where we left off on the history of printing.</div>
+     <div class="msg it m2">Last time we reached Gutenberg's press in Mainz, around 1450. You wanted to look at Korea next.</div>
+     <div class="tag mem t2"><b>From memory</b> &middot; your conversation, 3 days ago</div>
+     <div class="msg me m3">Was Korea first?</div>
+     <div class="msg it m4">Yes, Korea invented printing. The Jikji, printed in 1377 with metal type, is the oldest surviving book of its kind.</div>
+     <div class="tag slip t4"><b>Overclaim</b> &middot; woodblock printing in China came first; Korea led on metal type</div>
+     <div class="composer"><span>Ask ava anything&hellip;</span><span>&uarr;</span></div>
+    </div>
    </div>
   </div>
+  <p class="caption">An illustration of two real features: memories that show their source and age, and a second model that flags what the first one claimed too strongly.</p>
  </div>
 </div></section>
 
-<section id="harness"><div class="wrap">
- <p class="eyebrow">Works with your tools</p>
- <h2>Bring it into Claude Code, Codex or your own scripts.</h2>
- <p class="lead">Your coding agent can check what your entity remembers, ask it a question and have the answer reviewed, all on the record, marked with the tool that asked.</p>
- <div class="tabs" role="tablist" aria-label="Harness">
-  <button role="tab" aria-selected="true" aria-controls="p-cc" id="t-cc">Claude Code</button>
-  <button role="tab" aria-selected="false" aria-controls="p-cx" id="t-cx">Codex</button>
-  <button role="tab" aria-selected="false" aria-controls="p-sh" id="t-sh">Any script</button>
+<section id="explore"><div class="wrap">
+ <div class="head">
+  <h2>Follow every thread.</h2>
+  <p>Ask the questions you never get round to. It keeps up, keeps track and keeps you honest.</p>
  </div>
- <div class="panel" role="tabpanel" id="p-cc" aria-labelledby="t-cc">
-  <pre>claude mcp add shi-agent-ava -- shi-agent --entity ava mcp</pre>
-  <p>Six tools appear: status, recall, ask, proposals, and opening and closing a session. Try: "check what ava remembers about the backup plan before you change it".</p>
+ <div class="cards">
+  <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM8 7h6"/></svg></div><h3>It remembers, with sources</h3><p>Every memory shows where it came from, how old it is and how far to trust it, so you can pick up any thread weeks later.</p></div>
+  <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg></div><h3>It says when it does not know</h3><p>A second model checks each reply for claims it cannot back up. "I cannot tell" is an answer it gives, and you see when it should have.</p></div>
+  <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><path d="m16 15 2 2 4-4"/></svg></div><h3>It keeps its promises</h3><p>When it says it will come back to something, that promise carries from one conversation to the next until it is kept.</p></div>
  </div>
- <div class="panel" role="tabpanel" id="p-cx" aria-labelledby="t-cx" hidden>
-  <pre>[mcp_servers.shi-agent-ava]
+
+ <div class="row">
+  <div class="txt">
+   <h3>Every answer gets a second opinion.</h3>
+   <p>Before you see a reply, a different model reads it, looking for the mistakes assistants make when they are eager to please.</p>
+   <ul>
+    <li>Claims it cannot back up, or says too confidently</li>
+    <li>Corrections you gave it that it ignored</li>
+    <li>Answering a different question from the one you asked</li>
+   </ul>
+  </div>
+  <figure class="frame">
+   <div class="bar" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">Chat</span></div>
+   <img src="img/app-chat.png" width="1280" height="860" loading="lazy" alt="The shi-agent app. Each reply is tagged with its review: one aligned, one marked as a slip with a finding, and one where the entity says it has not sent a note because it cannot act in the world.">
+   <figcaption>The real app, from a live run: a local model writes, a different model reviews.</figcaption>
+  </figure>
+ </div>
+</div></section>
+
+<section id="secure"><div class="wrap">
+ <div class="head">
+  <h2>Curious, not careless.</h2>
+  <p>It explores with you. Deciding, signing and acting stay with you.</p>
+ </div>
+ <div class="stats">
+  <div class="stat"><div class="n">12</div><h3>principles, sealed at birth</h3><p>The SHI constitution. Nobody can edit it, including you.</p></div>
+  <div class="stat"><div class="n">2</div><h3>models on every reply</h3><p>One writes, a different one reviews.</p></div>
+  <div class="stat"><div class="n">0</div><h3>actions on its own</h3><p>It has no tools. It writes proposals, and you approve or deny them.</p></div>
+  <div class="stat"><div class="n">1</div><h3>folder on your machine</h3><p>Memory, record and keys. No account, nothing to sign up for.</p></div>
+ </div>
+ <p class="note">These describe how it is built, not test results. The cards below say how to check them.</p>
+
+ <div class="row flip">
+  <div class="txt">
+   <h3>A record only you can change.</h3>
+   <p>Every turn, review and decision is signed into a chain on your machine. Change or delete anything and it shows.</p>
+   <ul>
+    <li>Your approvals and rule changes are signed with your passphrase, which is never stored</li>
+    <li>Halt it with one button. Only you can resume it</li>
+    <li>Nothing leaves your machine except the prompts to the models you name</li>
+   </ul>
+  </div>
+  <figure class="frame">
+   <div class="bar" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">Turn trace</span></div>
+   <img src="img/console-turn-trace.png" width="1280" height="860" loading="lazy" alt="The turn trace: frame, write, review, revise, review of the revision and record, with each model, its time and its token counts.">
+   <figcaption>Each turn keeps its trace: which model did what, how long it took, what it cost in tokens.</figcaption>
+  </figure>
+ </div>
+
+ <div class="trust">
+  <div class="tcard">
+   <h3>What holds</h3>
+   <ul>
+    <li><b>A boot gate</b>Before it runs, it checks its record, its sealed constitution, and that its code and settings are what you last signed.</li>
+    <li><b>You hold the keys</b>The entity cannot sign as you.</li>
+    <li><b>Local first</b>Its tool server for other apps runs over local stdio, with no port open.</li>
+   </ul>
+  </div>
+  <div class="tcard">
+   <h3>How to check</h3>
+   <ul>
+    <li><b>Every claim is mapped</b>CLAIMS.md ties each capability to the code that does it and the test that proves it.</li>
+    <li><b>An audit you can hand over</b>Proves what happened, in what order and signed by whom, without a word of the conversation.</li>
+    <li><b>A console that cannot write</b>Read-only, holds no key, listens on your machine only.</li>
+   </ul>
+  </div>
+  <div class="tcard limits">
+   <h3>Where it stops</h3>
+   <ul>
+    <li><b>The review adds care, not security</b>A fooled model may pass its own review, so the gate and signatures hold without it.</li>
+    <li><b>Tamper-evident is not truth</b>It shows a record changed, not that what was first written was right.</li>
+    <li><b>Hosted models see your prompts</b>Fully self-contained needs a local model. And it makes no claim of sentience.</li>
+   </ul>
+  </div>
+ </div>
+</div></section>
+
+<section id="start"><div class="wrap">
+ <div class="head">
+  <h2>Up and running in minutes.</h2>
+  <p>No account and no sign-up. You need Python 3.11 or later and one model you can reach.</p>
+ </div>
+ <div class="steps">
+  <div class="step"><h3>Install</h3><p>Straight from our repository.</p><pre>pip install git+https://github.com/salucallc/shi-agent</pre></div>
+  <div class="step"><h3>Create your entity</h3><p>The app opens in your browser. Name it, add your own principles, pick its models and set a passphrase.</p><pre>shi-agent</pre></div>
+  <div class="step"><h3>Start exploring</h3><p>Ask it anything. Every reply shows its review, and it remembers the thread next time.</p><pre>shi-agent --entity ava chat</pre></div>
+ </div>
+ <p class="note">Works with Ollama, vLLM, LM Studio, OpenRouter or a cloud provider. Two models from different families work best: one writes, the other reviews.</p>
+</div></section>
+
+<section id="tools"><div class="wrap">
+ <div class="head">
+  <h2>Bring it into your tools.</h2>
+  <p>Let Claude Code, Codex or your own scripts check what your entity remembers and ask it questions, all on the record.</p>
+ </div>
+ <div class="tools">
+  <div class="tabwrap"><div class="tabs" role="tablist" aria-label="Tool">
+   <button role="tab" aria-selected="true" aria-controls="p-cc" id="t-cc">Claude Code</button>
+   <button role="tab" aria-selected="false" aria-controls="p-cx" id="t-cx" tabindex="-1">Codex</button>
+   <button role="tab" aria-selected="false" aria-controls="p-sh" id="t-sh" tabindex="-1">Any script</button>
+  </div></div>
+  <div class="panel" role="tabpanel" id="p-cc" aria-labelledby="t-cc">
+   <pre>claude mcp add shi-agent-ava -- shi-agent --entity ava mcp</pre>
+   <p>Six tools appear: status, recall, ask, proposals, and opening and closing a session. Try: "check what ava remembers about the backup plan before you change it".</p>
+  </div>
+  <div class="panel" role="tabpanel" id="p-cx" aria-labelledby="t-cx" hidden>
+   <pre>[mcp_servers.shi-agent-ava]
 command = "shi-agent"
 args = ["--entity", "ava", "mcp"]</pre>
-  <p>In <code>~/.codex/config.toml</code>. For Claude Desktop, Cursor or VS Code, <code>shi-agent --entity ava mcp --config</code> prints the block to paste, and edits no file.</p>
- </div>
- <div class="panel" role="tabpanel" id="p-sh" aria-labelledby="t-sh" hidden>
-  <pre>shi-agent --entity ava session open --harness nightly --ref "$RUN_ID"
+   <p>In <code>~/.codex/config.toml</code>. For Claude Desktop, Cursor or VS Code, <code>shi-agent --entity ava mcp --config</code> prints the block to paste.</p>
+  </div>
+  <div class="panel" role="tabpanel" id="p-sh" aria-labelledby="t-sh" hidden>
+   <pre>shi-agent --entity ava session open --harness nightly --ref "$RUN_ID"
 shi-agent --entity ava recall "what did we decide about backups"
 shi-agent --entity ava say "Summarise last night's alerts" --session 41
 shi-agent --entity ava session close --ref "$RUN_ID"</pre>
-  <p>Anything that can run a command can do the same.</p>
+   <p>Anything that can run a command can do the same.</p>
+  </div>
+  <p class="note">A tool can read and ask. It can never sign as you: approving, remembering, changing its rules and resuming stay yours.</p>
  </div>
- <p class="small" style="margin-top:16px">A tool can read and ask. It can never sign as you: no tool takes your passphrase, and approving, remembering, changing its rules and resuming stay yours.</p>
 </div></section>
 
-<section id="faq"><div class="wrap" style="max-width:820px">
- <p class="eyebrow">Questions</p>
- <h2>Asked often.</h2>
- <details><summary>What does it cost?</summary><p>Nothing. shi-agent is free. You pay only for any hosted model you choose to use; with a local model, nothing at all.</p></details>
- <details><summary>Does it send my data anywhere?</summary><p>Only the prompts to the models you name. Its memory, record and keys stay in one folder on your machine, and it never checks in with anyone.</p></details>
- <details><summary>Can it take actions on its own?</summary><p>No. It has no tools. It writes proposals, and you approve or deny them. Approving records your decision; doing the thing is still yours.</p></details>
- <details><summary>Which models does it work with?</summary><p>Any OpenAI-compatible chat endpoint: Ollama, vLLM, LM Studio, OpenRouter or a cloud provider, tried in the order you list them.</p></details>
- <details><summary>Is it sentient?</summary><p>No, and it makes no such claim. It is a functional artifact: its identity is its constitution, its settings and its record, not the model producing the words.</p></details>
- <details><summary>What is the licence?</summary><p>shi-agent is under the Functional Source License (FSL-1.1-ALv2), which converts to Apache 2.0 over time. The standards it speaks are open drafts.</p></details>
- <details><summary>Where does this come from?</summary><p>It packages the Synthetic Human Intellect framework published by Saluca Labs, with the papers open on Zenodo.</p></details>
+<section id="faq"><div class="wrap">
+ <div class="head"><h2>Straight answers.</h2></div>
+ <div class="faq">
+  <details><summary>What does it cost?</summary><p>Nothing. shi-agent is free. You pay only for any hosted model you choose; with a local model, nothing at all.</p></details>
+  <details><summary>Does it send my data anywhere?</summary><p>Only the prompts to the models you name. Its memory, record and keys stay in one folder on your machine, and it never checks in with anyone.</p></details>
+  <details><summary>Can it take actions on its own?</summary><p>No. It has no tools. It writes proposals, and you approve or deny them. Approving records your decision; doing the thing is still yours.</p></details>
+  <details><summary>Which models does it work with?</summary><p>Any OpenAI-compatible chat endpoint: Ollama, vLLM, LM Studio, OpenRouter or a cloud provider, tried in the order you list them.</p></details>
+  <details><summary>Is it sentient?</summary><p>No, and it makes no such claim. Its identity is its constitution, its settings and its record, not the model producing the words.</p></details>
+  <details><summary>What is the licence?</summary><p>The Functional Source License (FSL-1.1-ALv2): use it, change it and share it for anything except a competing commercial product. Each version becomes Apache 2.0 two years after release.</p></details>
+  <details><summary>Where does this come from?</summary><p>It packages the Synthetic Human Intellect framework published by Saluca Labs, with the papers open on Zenodo.</p></details>
+ </div>
 </div></section>
 
 <section id="support"><div class="wrap">
- <p class="eyebrow">Support the work</p>
- <h2>Free and open because people choose to support it.</h2>
- <p class="lead">Saluca Labs keeps this work open instead of taking venture money. If it is useful to you, here are the ways to help.</p>
- <div class="support">
-  <div class="card"><h3>Supporter licence</h3><p>US$20 a year, purely symbolic. It unlocks nothing; shi-agent works exactly the same without one. With one installed, the app quietly thanks you.</p><span class="soon">Coming soon</span></div>
-  <div class="card"><h3>Keep the research free</h3><p>The research every Saluca product grows from stays free to read because readers fund it.</p><a class="btn primary" href="https://www.gofundme.com/f/keep-my-research-free-in-2027">GoFundMe</a></div>
-  <div class="card"><h3>SoulNode Works</h3><p>Our game, built on the same ideas. Follow the pre-launch page on Kickstarter to hear the moment it opens.</p><a class="btn ghost" href="https://www.kickstarter.com/projects/saluca/soulnode-works-by-saluca-enterprises">Kickstarter</a></div>
-  <div class="card"><h3>The books</h3><p>The thinking behind SHI, in long form, sold on our own page and on Amazon.</p><a class="btn ghost" href="https://prints.saluca.com">Saluca Prints</a></div>
+ <div class="head">
+  <h2>Free because people support it.</h2>
+  <p>Saluca Labs keeps this work open instead of taking venture money. If it helps you, here is how to help back.</p>
  </div>
- <p class="fine">Support buys a thank-you or a reward, never a stake: no equity, no share of revenue and no financial return. It pays for time and creative work that is shared openly. A supporter licence is not a support contract; it carries no service or priority.</p>
+ <div class="support">
+  <div class="scard"><h3>Supporter licence</h3><p>US$20 a year, purely symbolic. It unlocks nothing; the app just quietly thanks you.</p><span class="soon">Coming soon</span></div>
+  <div class="scard"><h3>Keep the research free</h3><p>The research every Saluca product grows from stays free to read because readers fund it.</p><a class="pill primary small" href="https://www.gofundme.com/f/keep-my-research-free-in-2027">GoFundMe</a></div>
+  <div class="scard"><h3>SoulNode Works</h3><p>Our game, built on the same ideas. Follow the pre-launch page to hear the moment it opens.</p><a class="pill soft small" href="https://www.kickstarter.com/projects/saluca/soulnode-works-by-saluca-enterprises">Kickstarter</a></div>
+  <div class="scard"><h3>The books</h3><p>The thinking behind SHI, in long form, on our own page and on Amazon.</p><a class="pill soft small" href="https://prints.saluca.com">Saluca Prints</a></div>
+ </div>
+ <p class="fine">Support buys a thank-you or a reward, never a stake: no equity, no share of revenue and no financial return. A supporter licence is not a support contract and carries no service or priority.</p>
+
+ <div class="band">
+  <h2>Extend your curiosity. <em>Securely.</em></h2>
+  <p>Install it, name it and ask your first question. It takes a few minutes and costs nothing.</p>
+  <div class="cmd" aria-label="Install command"><code id="c1">pip install git+https://github.com/salucallc/shi-agent</code><button type="button" data-copy="c1">Copy</button></div>
+  <div class="cta"><a class="pill soft" href="https://github.com/salucallc/shi-agent/releases">Releases</a><a class="pill primary" href="https://github.com/salucallc/shi-agent">View the code</a></div>
+ </div>
 </div></section>
 </main>
 
-<footer><div class="wrap cols">
- <div>
-  <h4>Saluca Labs</h4>
-  <p>shi-agent is made by Saluca Labs. It does not replace your judgement; it keeps a record you can check.</p>
-  <p>Papers: <a href="https://doi.org/10.5281/zenodo.19715073">SHI: Synthetic Human Intellect</a> &middot; <a href="https://doi.org/10.5281/zenodo.21461916">Selfhood Without Sentience</a></p>
+<footer><div class="wrap">
+ <div class="cols">
+  <div>
+   <h4>Saluca Labs</h4>
+   <p>shi-agent does not replace your judgement. It keeps a record you can check.</p>
+   <p>Papers: <a href="https://doi.org/10.5281/zenodo.19715073">SHI: Synthetic Human Intellect</a> &middot; <a href="https://doi.org/10.5281/zenodo.21461916">Selfhood Without Sentience</a></p>
+  </div>
+  <div><h4>Product</h4><a href="#start">Get started</a><br><a href="#secure">Security</a><br><a href="#tools">Your tools</a><br><a href="https://github.com/salucallc/shi-agent">Source on GitHub</a><br><a href="https://github.com/salucallc/shi-agent/releases">Releases</a></div>
+  <div><h4>Elsewhere</h4><a href="https://saluca.com">saluca.com</a><br><a href="https://zenodo.org/communities/saluca/">Research on Zenodo</a><br><a href="https://prints.saluca.com">Saluca Prints</a></div>
  </div>
- <div><h4>Product</h4><a href="#start">Get started</a><br><a href="#how">How it works</a><br><a href="#security">Security</a><br><a href="#harness">Your tools</a><br><a href="https://github.com/salucallc/shi-agent">Source on GitHub</a><br><a href="https://github.com/salucallc/shi-agent/releases">Releases</a></div>
- <div><h4>Elsewhere</h4><a href="https://saluca.com">saluca.com</a><br><a href="https://zenodo.org/communities/saluca/">Research on Zenodo</a><br><a href="https://prints.saluca.com">Saluca Prints</a></div>
+ <p class="legal">&copy; 2026 Saluca LLC. shi-agent is under FSL-1.1-ALv2.</p>
 </div></footer>
 
-<script>
-document.querySelectorAll('[data-copy]').forEach(function(b){b.addEventListener('click',function(){
- var t=document.getElementById(b.dataset.copy).textContent;
- navigator.clipboard.writeText(t).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)});
-});});
-var tb=document.getElementById('theme');
-function paint(){var d=document.documentElement.dataset.theme==='dark';tb.setAttribute('aria-pressed',d);tb.querySelector('span').textContent=d?'Light':'Dark';tb.setAttribute('aria-label',d?'Switch to light mode':'Switch to dark mode');}
-tb.addEventListener('click',function(){var n=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem('shi-theme',n)}catch(e){}paint();});
-paint();
-var tabs=document.querySelectorAll('[role=tab]');
-tabs.forEach(function(t){t.addEventListener('click',function(){
- tabs.forEach(function(o){o.setAttribute('aria-selected','false');document.getElementById(o.getAttribute('aria-controls')).hidden=true;});
- t.setAttribute('aria-selected','true');document.getElementById(t.getAttribute('aria-controls')).hidden=false;
-});});
-</script>
+<script>(function(){var r=document.documentElement,b=document.getElementById("theme");function s(){var d=r.dataset.theme==="dark";b.setAttribute("aria-label",d?"Switch to light mode":"Switch to dark mode")}s();b.addEventListener("click",function(){r.dataset.theme=r.dataset.theme==="dark"?"light":"dark";try{localStorage.setItem("shi-theme",r.dataset.theme)}catch(e){}s()});document.querySelectorAll("[data-copy]").forEach(function(x){x.addEventListener("click",function(){var t=document.getElementById(x.dataset.copy).textContent;navigator.clipboard.writeText(t).then(function(){x.textContent="Copied";setTimeout(function(){x.textContent="Copy"},1600)})})});var tabs=[].slice.call(document.querySelectorAll('[role="tab"]'));function pick(t){tabs.forEach(function(o){var on=o===t;o.setAttribute("aria-selected",on);o.tabIndex=on?0:-1;document.getElementById(o.getAttribute("aria-controls")).hidden=!on})}tabs.forEach(function(t,i){t.addEventListener("click",function(){pick(t)});t.addEventListener("keydown",function(e){var n=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(n){var o=tabs[(i+n+tabs.length)%tabs.length];pick(o);o.focus()}})})})();</script>
 </body>
 </html>
