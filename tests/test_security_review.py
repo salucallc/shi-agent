@@ -263,9 +263,18 @@ def test_a_model_cannot_repoint_or_pad_a_proposal(ent, monkeypatch):
 
 # ---------------------------------------------------------------- finding 11: owner-only home
 
-@pytest.mark.skipif(os.name != "posix", reason="POSIX permissions")
-def test_the_home_is_owner_only(ent):
-    assert (ent.stat().st_mode & 0o777) == 0o700
+def test_the_home_is_made_owner_only_on_posix(ent, monkeypatch):
+    """Runs on every OS: the POSIX branch is driven with a stand-in `os`, and the call is recorded."""
+    import types
+    from shi_agent import home as home_mod
+    calls = []
+    fake = types.SimpleNamespace(name="posix", chmod=lambda p, m: calls.append((str(p), m)))
+    monkeypatch.setattr(home_mod, "os", fake)
+    home_mod.private_dir(ent)
+    assert calls == [(str(ent), 0o700)]
+    fake.name = "nt"
+    home_mod.private_dir(ent)
+    assert len(calls) == 1
 
 
 # ---------------------------------------------------------------- finding 13: body length
