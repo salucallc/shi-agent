@@ -520,8 +520,9 @@ deposited.
 ## Supporting the work
 
 shi-agent is free, and the standards and protocols it speaks are open. If you want to help keep it that way,
-Saluca Labs plans to offer a **supporter licence**: US$20 a year, purely symbolic. It funds keeping the code
-current and the work open, instead of taking venture money. It is not on sale yet.
+Saluca Labs offers a **supporter licence**: US$20 a year, purely symbolic. It funds keeping the code
+current and the work open, instead of taking venture money. [Become a supporter](https://pay.saluca.com/b/8x214m8acbR48NZ3LZ6AM03); the licence arrives by
+email, and `shi-agent supporter add supporter.jwt` installs it.
 
 What it is and is not:
 
