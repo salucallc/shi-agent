@@ -7,11 +7,12 @@
    saluca-suite-deploy/docs/UI-STANDARD.md. No colour literal appears in this file, so a
    change to the house palette reaches this console by re-vendoring one file.
 
-   There is no dark mode here: no prefers-color-scheme query, no [data-theme], no .dark
-   class, no toggle, no stored preference. UI-STANDARD.md section 2.1 forbids all five,
-   and the reason is measurable rather than aesthetic: oxblood on near-black measures
-   1.53, so every previous dark theme in the estate silently substituted an off-palette
-   accent.
+   Dark mode lives in theme-dark.css, not here. UI-STANDARD.md section 2.1 forbids it on
+   product surfaces, for a measurable reason: oxblood on near-black measures 1.53, so
+   every earlier dark theme in the estate silently substituted an off-palette accent.
+   shi-agent has one anyway, on Cristian's word (2026-12-22), and answers that reason:
+   its dark accent is the same oxblood hue lightened to 7.84 on the dark ground, with
+   every token re-measured in theme-dark.css. This file still holds no colour literal.
 
    No `outline` property appears below either. The palette declares :focus-visible once,
    globally, and a class here has the same specificity, so a stray `outline: none` would

@@ -48,6 +48,9 @@ has no tools: it proposes, the DRI decides.
   in `unknown`; never give it a default.
 - **A harness never signs as the DRI.** `mcpserver.TOOLS` offers no DRI act and no tool takes a
   passphrase; every call runs the boot gate first. Keep the server stdio only: no port, no HTTP path.
+- **Dark mode is an exception, kept honest.** UI-STANDARD.md 2.1 forbids it on product surfaces; Cristian asked for
+  it here (2026-12-22). Every colour stays a token: dark values live only in `static/theme-dark.css`, and
+  `tests/test_theme.py` re-measures their contrast. The switch is links and a cookie, so the console still runs no script.
 - **No em or en dashes** in code, docs or output.
 
 ## Checks

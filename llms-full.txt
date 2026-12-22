@@ -112,6 +112,9 @@ and its models, signed with your reason. **Halt** stops it at once: the entity s
 only you can resume it. Every audit page below is here too. **Close the app** stops it; the entity and
 its record are unchanged.
 
+**Theme**: light, dark or your system's, picked at the foot of the sidebar. The choice is a cookie on this computer,
+and the console switches the same way without running a script.
+
 ## Quickstart: the command line
 
 ```
@@ -579,6 +582,9 @@ has no tools: it proposes, the DRI decides.
   in `unknown`; never give it a default.
 - **A harness never signs as the DRI.** `mcpserver.TOOLS` offers no DRI act and no tool takes a
   passphrase; every call runs the boot gate first. Keep the server stdio only: no port, no HTTP path.
+- **Dark mode is an exception, kept honest.** UI-STANDARD.md 2.1 forbids it on product surfaces; Cristian asked for
+  it here (2026-12-22). Every colour stays a token: dark values live only in `static/theme-dark.css`, and
+  `tests/test_theme.py` re-measures their contrast. The switch is links and a cookie, so the console still runs no script.
 - **No em or en dashes** in code, docs or output.
 
 ## Checks
@@ -663,6 +669,8 @@ the test that proves it.
 | C60 | No tool takes the DRI's passphrase | README.md | shipped | shi_agent/mcpserver.py::TOOLS | shi_agent/mcpserver.py: TOOLS | tests/test_harness.py::test_handshake_lists_tools_and_offers_no_dri_act |  |
 | C61 | every tool but `status` refuses and | README.md | shipped | shi_agent/mcpserver.py::Server | shi_agent/mcpserver.py: open_entity( | tests/test_harness.py::test_failed_gate_refuses_everything_but_status_and_writes_nothing | block count unchanged |
 | C62 | the same things are on the command line | README.md | shipped | shi_agent/harness.py::open_session | shi_agent/cli.py: harness.open_session( | tests/test_harness.py::test_cli_sessions_for_harnesses_without_mcp |  |
+| C63 | light, dark or your system's, picked at the foot of the sidebar | README.md | shipped | shi_agent/theme.py::apply | shi_agent/console.py: theme.apply( | tests/test_theme.py::test_choice_is_written_into_every_page | also test_app_pages_carry_the_switch_too, test_dark_tokens_read_and_match_the_palette |
+| C64 | the console switches the same way without running a script | README.md | shipped | shi_agent/theme.py::set_cookie | shi_agent/console.py: theme.set_cookie( | tests/test_theme.py::test_console_still_runs_no_script | also test_switch_never_sends_you_off_this_server |
 
 
 ===== Module docstrings =====
@@ -977,3 +985,16 @@ The licence is a compact JWT (the same shape as Saluca's other product licences)
     header  {"alg": "EdDSA", "typ": "JWT", "kid": "<key id>"}
     claims  {"iss": "saluca-labs", "product": "shi-agent", "kind": "supporter",
              "sub": "<opaque id>", "name": "<optional display name>", "iat": <unix>, "exp": <unix>}
+
+--- shi_agent/theme.py ---
+theme.py - light, dark, or the system's choice, for the app and the console. No script needed.
+
+Cristian, 2026-12-22: "for the agent chat window and interface itself.. it should also have the dark mode light
+mode switch". The house UI standard (saluca-suite-deploy docs/UI-STANDARD.md section 2.1) forbids dark mode on
+product surfaces because oxblood on near-black measures 1.53 and earlier dark themes swapped in an off-palette
+accent. This is a deliberate exception on his word, and it keeps the hue: the dark accent is a lightened tint of
+the same oxblood, measured at 7.8 on the dark ground (static/theme-dark.css lists every token's contrast).
+
+The switch is three plain links (System, Light, Dark). `/theme` sets a cookie on this computer and sends you back,
+and the server writes the choice into the page. So it works in the read-only console, whose security policy runs
+no script at all. With no choice made, the page follows the system setting through a CSS media query.

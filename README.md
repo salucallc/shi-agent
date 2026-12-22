@@ -107,6 +107,9 @@ and its models, signed with your reason. **Halt** stops it at once: the entity s
 only you can resume it. Every audit page below is here too. **Close the app** stops it; the entity and
 its record are unchanged.
 
+**Theme**: light, dark or your system's, picked at the foot of the sidebar. The choice is a cookie on this computer,
+and the console switches the same way without running a script.
+
 ## Quickstart: the command line
 
 ```

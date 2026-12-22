@@ -249,6 +249,7 @@ def bare(title: str, body: str, csrf: str) -> str:
 <link rel="stylesheet" href="/static/saluca-palette.css">
 <link rel="stylesheet" href="/static/console.css">
 <link rel="stylesheet" href="/static/shi-agent.css">
+<link rel="stylesheet" href="/static/theme-dark.css">
 <script src="/static/shi-agent.js" defer></script>
 </head>
 <body>
@@ -257,7 +258,7 @@ def bare(title: str, body: str, csrf: str) -> str:
 <p class="eyebrow">shi-agent</p>
 {body}
 <footer class="foot"><p>Runs on this computer only (127.0.0.1). Nothing is sent anywhere except to the models you
-name.</p>{form("/quit", submit("Close the app", primary=False), csrf, "inline")}</footer>
+name.</p><!--theme-switch-->{form("/quit", submit("Close the app", primary=False), csrf, "inline")}</footer>
 </main>
 </body>
 </html>"""

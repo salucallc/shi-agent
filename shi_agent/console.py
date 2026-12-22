@@ -26,13 +26,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import constitution, export as export_mod, observe, soul, supporter
+from . import constitution, export as export_mod, observe, soul, supporter, theme
 from .chain import Chain
 from .glossary import help_for
 from .home import HALT_REQUEST, PRECEDENCE, gate_report
 
 STATIC = Path(__file__).resolve().parent / "static"
-STATIC_FILES = {"saluca-palette.css", "console.css", "shi-agent.css", "shi-agent.js"}
+STATIC_FILES = {"saluca-palette.css", "console.css", "shi-agent.css", "theme-dark.css", "shi-agent.js"}
 PAGE = 50
 COOKIE = "shi_console"
 HEADERS = {
@@ -141,6 +141,7 @@ def shell(v: View, active: str, title: str, body: str, csrf: str, app: bool = Fa
 <link rel="stylesheet" href="/static/saluca-palette.css">
 <link rel="stylesheet" href="/static/console.css">
 <link rel="stylesheet" href="/static/shi-agent.css">
+<link rel="stylesheet" href="/static/theme-dark.css">
 {'<script src="/static/shi-agent.js" defer></script>' if app else ""}
 </head>
 <body>
@@ -153,6 +154,7 @@ def shell(v: View, active: str, title: str, body: str, csrf: str, app: bool = Fa
     <p>DRI <strong>{esc(v.charter.get('dri'))}</strong></p>
     {APP_FOOT.format(csrf=esc(csrf)) if app else CONSOLE_FOOT}
     {halt_line}
+    <!--theme-switch-->
     {supporter.sidebar_html(esc)}
   </div>
 </nav>
@@ -599,6 +601,9 @@ class Handler(BaseHTTPRequestHandler):
     def _send(self, code: int, body: bytes, ctype="text/html; charset=utf-8", extra=None):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
+        if ctype.startswith("text/html") and body:
+            body = theme.apply(body.decode("utf-8"), theme.read(self.headers.get("Cookie")),
+                               urlparse(self.path).path).encode("utf-8")
         self.send_header("Content-Length", str(len(body)))
         for k, v in {**HEADERS, "Content-Security-Policy": self.CSP, **(extra or {})}.items():
             self.send_header(k, v)
@@ -651,6 +656,12 @@ class Handler(BaseHTTPRequestHandler):
         if not self._gate(url):
             return
         q = parse_qs(url.query)
+        if url.path == "/theme":
+            choice = (q.get("to") or [""])[0]
+            if choice not in theme.CHOICES:
+                return self._send(400, b"theme must be system, light or dark", "text/plain; charset=utf-8")
+            return self._send(303, b"", extra={"Location": theme.safe_back((q.get("back") or ["/"])[0]),
+                                                "Set-Cookie": theme.set_cookie(choice)})
         if self.before_view(url.path.rstrip("/") or "/", q):
             return
         try:
