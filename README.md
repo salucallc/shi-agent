@@ -142,6 +142,7 @@ writes, the other reviews.
 | `host plan [--floor-only]` | DRI's entity | the entity's model chooses what to watch on this host (signed) |
 | `host beat`, `host watch [--count N]` | DRI's entity | one heartbeat, or heartbeats at the plan's interval |
 | `host status` | anyone | the last heartbeat |
+| `supporter show`, `supporter add FILE`, `supporter remove` | you | the optional supporter licence (see below); it unlocks nothing |
 
 `--home DIR` or `--entity NAME` picks the entity. `SHI_AGENT_DRI_PASSPHRASE` supplies the passphrase
 non-interactively (for scripts and tests).
@@ -413,6 +414,24 @@ latest version. Every entry was checked against the live record on 2026-12-21.
 
 Related patent applications are provisional and unpublished, so none is cited here. The code itself is not
 deposited.
+
+## Supporting the work
+
+shi-agent is free, and the standards and protocols it speaks are open. If you want to help keep it that way,
+Saluca Labs plans to offer a **supporter licence**: US$20 a year, purely symbolic. It funds keeping the code
+current and the work open, instead of taking venture money. It is not on sale yet.
+
+What it is and is not:
+
+- It unlocks nothing. shi-agent works exactly the same with or without one.
+- A supporter licence is not a support licence. It carries no support service, priority or feature.
+- It is checked offline against a public key pinned in the code; shi-agent never contacts anyone to check it.
+- With one installed, the sidebar thanks you and says until when. Without one, shi-agent says nothing and never
+  asks for money.
+- When the year ends, the line changes to thank you for the time you supported it. Nothing else changes.
+
+`shi-agent supporter add supporter.jwt` installs the licence file Saluca Labs emails you, after checking it.
+It lives at `~/.shi-agent/supporter.jwt`, outside every entity's home, so no entity's record carries your name.
 
 ## License
 

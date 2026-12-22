@@ -78,7 +78,27 @@ def main(argv=None):
                          "status: the last heartbeat")
     hw.add_argument("--floor-only", action="store_true", help="plan: skip the model, watch the floor only")
     hw.add_argument("--count", type=int, default=0, help="watch: stop after this many heartbeats (0: run on)")
+    su = sp.add_parser("supporter", help="the optional supporter licence: it unlocks nothing and shows your support")
+    su.add_argument("what", choices=["show", "add", "remove"],
+                    help="show: the licence installed here; add FILE: install a licence you bought; remove: delete it")
+    su.add_argument("file", nargs="?", help="add: the licence file Saluca Labs emailed you")
     a = ap.parse_args(argv)
+    if a.cmd == "supporter":
+        from . import supporter
+        if a.what == "add":
+            if not a.file:
+                sys.exit("add needs the licence file: `shi-agent supporter add supporter.jwt`")
+            try:
+                st = supporter.add(Path(a.file))
+            except (OSError, ValueError) as exc:
+                sys.exit(str(exc))
+            print(json.dumps({"installed": str(supporter.licence_path()), **st.as_dict()}, indent=2))
+        elif a.what == "remove":
+            print(json.dumps({"removed": supporter.remove()}, indent=2))
+        else:
+            print(json.dumps({"file": str(supporter.licence_path()), **supporter.status().as_dict(),
+                              "unlocks": "nothing: shi-agent works the same with or without it"}, indent=2))
+        return
     if a.cmd in (None, "app"):
         from .app import serve as serve_app
         serve_app(root=None if (a.home or a.entity) else default_home(),

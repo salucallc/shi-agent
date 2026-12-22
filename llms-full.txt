@@ -147,6 +147,7 @@ writes, the other reviews.
 | `host plan [--floor-only]` | DRI's entity | the entity's model chooses what to watch on this host (signed) |
 | `host beat`, `host watch [--count N]` | DRI's entity | one heartbeat, or heartbeats at the plan's interval |
 | `host status` | anyone | the last heartbeat |
+| `supporter show`, `supporter add FILE`, `supporter remove` | you | the optional supporter licence (see below); it unlocks nothing |
 
 `--home DIR` or `--entity NAME` picks the entity. `SHI_AGENT_DRI_PASSPHRASE` supplies the passphrase
 non-interactively (for scripts and tests).
@@ -419,6 +420,24 @@ latest version. Every entry was checked against the live record on 2026-12-21.
 Related patent applications are provisional and unpublished, so none is cited here. The code itself is not
 deposited.
 
+## Supporting the work
+
+shi-agent is free, and the standards and protocols it speaks are open. If you want to help keep it that way,
+Saluca Labs plans to offer a **supporter licence**: US$20 a year, purely symbolic. It funds keeping the code
+current and the work open, instead of taking venture money. It is not on sale yet.
+
+What it is and is not:
+
+- It unlocks nothing. shi-agent works exactly the same with or without one.
+- A supporter licence is not a support licence. It carries no support service, priority or feature.
+- It is checked offline against a public key pinned in the code; shi-agent never contacts anyone to check it.
+- With one installed, the sidebar thanks you and says until when. Without one, shi-agent says nothing and never
+  asks for money.
+- When the year ends, the line changes to thank you for the time you supported it. Nothing else changes.
+
+`shi-agent supporter add supporter.jwt` installs the licence file Saluca Labs emails you, after checking it.
+It lives at `~/.shi-agent/supporter.jwt`, outside every entity's home, so no entity's record carries your name.
+
 ## License
 
 [Functional Source License 1.1, Apache 2.0 Future License](LICENSE) (FSL-1.1-ALv2), Copyright 2026
@@ -555,6 +574,10 @@ the test that proves it.
 | C47 | A reading that cannot be taken counts as "cannot tell", which is never fine | README.md | shipped | shi_agent/hostwatch.py::level | shi_agent/hostwatch.py: lv = level( | tests/test_hostwatch.py::test_unreadable_metric_is_never_ok | also test_levels_and_cannot_tell |
 | C48 | A critical or unreadable reading that lasts three heartbeats is signed into the chain, at most once per metric every 15 minutes | README.md | shipped | shi_agent/hostwatch.py::beat | shi_agent/cli.py: hostwatch.beat( | tests/test_hostwatch.py::test_sustained_crit_is_signed_once_per_cooldown | also test_cooldown_expires |
 | C49 | A probe that fails for a moment does not count as a change | README.md | shipped | shi_agent/hostwatch.py::beat | shi_agent/cli.py: hostwatch.beat( | tests/test_hostwatch.py::test_host_change_makes_it_assess_again | also test_failed_probe_is_not_a_host_change |
+| C51 | The supporter licence unlocks nothing | README.md | shipped | shi_agent/supporter.py::sidebar_html | shi_agent/console.py: supporter.sidebar_html( | tests/test_supporter.py::test_it_unlocks_nothing | only console.py and cli.py may import it |
+| C52 | It is checked offline against a public key pinned in the code | README.md | shipped | shi_agent/supporter.py::check | shi_agent/supporter.py: check( | tests/test_supporter.py::test_a_changed_or_foreign_licence_is_not_valid | also test_it_never_touches_a_network |
+| C53 | Without one, shi-agent says nothing and never asks for money | README.md | shipped | shi_agent/supporter.py::sidebar_html | shi_agent/console.py: supporter.sidebar_html( | tests/test_supporter.py::test_console_says_nothing_without_a_licence_and_thanks_with_one | |
+| C54 | `shi-agent supporter add` installs the licence file after checking it | README.md | shipped | shi_agent/supporter.py::add | shi_agent/cli.py: supporter.add( | tests/test_supporter.py::test_add_installs_only_a_valid_licence | also test_cli_add_show_remove |
 | C50 | something far outside normal is flagged even under the thresholds | README.md | shipped | shi_agent/hostwatch.py::anomalous | shi_agent/hostwatch.py: anomalous( | tests/test_hostwatch.py::test_baseline_needs_enough_samples_and_flags_far_readings | |
 
 
@@ -804,3 +827,29 @@ that names both public keys and the genesis record, so a swapped file is caught 
 
 What the entity does NOT do, by the suite's own framing (arch-00 section 2): nothing here asserts that
 the entity is alive, sentient or a person. The identity is a key commitment and a configuration lineage.
+
+--- shi_agent/supporter.py ---
+The supporter licence: a symbolic, optional licence that unlocks nothing.
+
+shi-agent is free to use. The standards and protocols it speaks (SHI's core twelve, NHE, HCTP) are open. A person who
+wants to back the work can buy a supporter licence, US$20 a year, from Saluca Labs. What it buys, in Cristian's words,
+is support "to ensure i can keep the code up to date and the work open", instead of taking venture money.
+
+A SUPPORTER licence is not a SUPPORT licence. It carries no support service, no priority and no feature. A separate
+support licence, for actual support, may exist later; this module never reads one and never says "support licence".
+
+What this module guarantees, and the tests check:
+
+* It unlocks nothing. No code path in shi-agent reads `status()` to decide whether to do something. The only reader is
+  the console, which shows a line of thanks.
+* It never talks to a network. A licence is checked offline against the public keys pinned below.
+* A missing, expired, damaged or forged licence changes nothing about what shi-agent does. A forged or damaged one is
+  reported as not valid, so the person who installed it can tell, and is otherwise ignored.
+* It is stored outside any entity's home, at ~/.shi-agent/supporter.jwt, because it belongs to the person, not to an
+  entity, and an entity's record must not carry the buyer's name.
+
+The licence is a compact JWT (the same shape as Saluca's other product licences), signed EdDSA (Ed25519):
+
+    header  {"alg": "EdDSA", "typ": "JWT", "kid": "<key id>"}
+    claims  {"iss": "saluca-labs", "product": "shi-agent", "kind": "supporter",
+             "sub": "<opaque id>", "name": "<optional display name>", "iat": <unix>, "exp": <unix>}
