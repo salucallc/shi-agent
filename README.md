@@ -58,8 +58,8 @@ can see what it did, when, and what the review said, long after the conversation
 
 ## Status
 
-0.1.0, the first public release. Built and tested 2026-12-21 and 22: the full suite (over 500 tests) runs
-against a stub model on every change. The first live run was on 2026-12-21, with a local
+0.1.0. Built and tested 2026-12-21 and 22: the full suite (over 500 tests) runs against a stub model
+on every change. The first live run was on 2026-12-21, with a local
 writer and a cloud reviewer from another model family, from the command line and, separately, from the
 app (setup, model check, chat). In that run the review caught a real slip: asked to draft a note about
 a promise the DRI had just stated, the writer replied it had no record of it, and the reviewer marked
@@ -80,11 +80,15 @@ not been run yet.
 
 Python 3.11 or newer, on Windows, macOS or Linux.
 
+From a clone:
+
 ```
-pip install shi-agent
+pip install -e .[test]
+python -m pytest -q
 ```
 
-From a clone, with the tests: `pip install -e .[test]`, then `python -m pytest -q`.
+Release builds are made by `.github/workflows/release.yml` from a version tag, tested, installed in a clean
+environment and then published to PyPI.
 
 ## Quickstart: the app
 
