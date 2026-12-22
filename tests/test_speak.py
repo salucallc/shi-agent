@@ -155,12 +155,37 @@ def test_approval_issues_a_credential_bound_to_what_the_dri_saw(ent, monkeypatch
     seen = speak.shown_digest(ent, prop.seq, prop.payload)
     assert seen == nhe_authz.parameter_digest({"proposal": prop.seq, "action": "send the report", "why": "asked"})
     out = dri.decide(ent, PASS, prop.seq, True, seen_digest=seen)
-    claims = speak.check_credential(ent, out["credential"], prop.seq, prop.payload, op_pub)
+    from shi_agent.chain import Chain
+    ch = Chain(ent / "chain.db")
+    dri_pub = ch.genesis().payload["dri_pubkey"]
+    claims = speak.check_credential(ent, out["credential"], prop.seq, prop.payload, op_pub, ch, dri_pub)
     assert claims["pdg"] == seen and claims["mode"] == "supervised" and claims["apr"].startswith("dri:")
     with pytest.raises(nhe_authz.NHEError):   # single use
-        speak.check_credential(ent, out["credential"], prop.seq, prop.payload, op_pub)
+        speak.check_credential(ent, out["credential"], prop.seq, prop.payload, op_pub, ch, dri_pub)
     with pytest.raises(nhe_authz.NHEError):   # bound to its parameters
-        speak.check_credential(ent, out["credential"], prop.seq, {**prop.payload, "action": "wire money"}, op_pub)
+        speak.check_credential(ent, out["credential"], prop.seq, {**prop.payload, "action": "wire money"}, op_pub,
+                               ch, dri_pub)
+    with pytest.raises(nhe_authz.NHEError):   # no chain to check the DRI's approval: refused
+        speak.check_credential(ent, out["credential"], prop.seq, prop.payload, op_pub)
+    ch.close()
+
+
+def test_a_credential_without_a_dri_signed_approval_is_refused(ent, monkeypatch):
+    """Finding 9 (2026-12-22 review): the operating key alone can mint a credential; the enforcement
+    check must also find the DRI's signed decision carrying it."""
+    one_turn(ent, monkeypatch)
+    e = open_entity(ent)
+    prop = e.chain.blocks(kind="proposal")[-1]
+    op_pub, dri_pub = e.op_pub, e.chain.genesis().payload["dri_pubkey"]
+    e.chain.close()
+    from shi_agent import crypto
+    from shi_agent.chain import Chain
+    op_key = crypto.load_key(ent / "keys" / "operating.pem")
+    forged = speak.authorize(ent, prop.seq, prop.payload, op_key, op_key, crypto.pub_hex(op_key), None)
+    ch = Chain(ent / "chain.db")
+    with pytest.raises(nhe_authz.NHEError):
+        speak.check_credential(ent, forged["credential"], prop.seq, prop.payload, op_pub, ch, dri_pub)
+    ch.close()
 
 
 def test_approval_refused_when_the_proposal_differs_from_what_was_seen(ent, monkeypatch):

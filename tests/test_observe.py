@@ -130,7 +130,7 @@ def srv(tmp_path, monkeypatch):
 def get(srv, path):
     import http.client
     c = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=10)
-    c.request("GET", path, headers={"Host": f"127.0.0.1:{srv.port}", "Cookie": f"shi_console={srv.token}"})
+    c.request("GET", path, headers={"Host": f"127.0.0.1:{srv.port}", "Cookie": f"{srv.cookie}={srv.token}"})
     r = c.getresponse()
     body = r.read().decode()
     c.close()

@@ -338,9 +338,20 @@ def authorize(home: Path, proposal_seq: int, payload: dict, dri_key, operating_k
     return {"credential": cred, "digest": digest, "auth_req_id": prompt.auth_req_id, "sensitivity": sensitivity}
 
 
-def check_credential(home: Path, credential: str, proposal_seq: int, payload: dict, op_pub_hex: str) -> dict:
+def check_credential(home: Path, credential: str, proposal_seq: int, payload: dict, op_pub_hex: str,
+                     chain=None, dri_pub: str | None = None) -> dict:
     """An enforcement point's check (authz-00 section 7), single use: a second check of the same
-    credential is refused."""
+    credential is refused. The credential is signed by the operating key, which sits unencrypted on
+    disk, so its signature alone does not prove the DRI approved: the chain must also hold a decision
+    block, signed by the DRI, that approved this proposal and carries this exact credential."""
+    if chain is None or not dri_pub:
+        raise nhe_authz.Refused("no chain to check the DRI's approval against")
+    approved = any(b.signer == dri_pub and b.payload.get("proposal") == proposal_seq
+                   and b.payload.get("approved") is True
+                   and (b.payload.get("nhe_authz") or {}).get("credential") == credential
+                   for b in chain.blocks(kind="decision"))
+    if not approved:
+        raise nhe_authz.Refused("no DRI-signed approval in the chain carries this credential")
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
     action = _action(home, proposal_seq, payload)
     clock = nhe_authz.SystemClock()

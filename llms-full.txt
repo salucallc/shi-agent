@@ -63,7 +63,12 @@ can see what it did, when, and what the review said, long after the conversation
 
 ## Status
 
-0.1.0, private. Built and tested 2026-12-21: 51 tests against a stub model; a live run with a local
+0.1.1, a security release after a top-down review of the public repo on 2026-12-22: who may sign what is
+now enforced per block kind, truncation of the record is detected, the audit export binds each block's
+kind and time, harness text is never recalled as yours, the DRI key wrapping is stronger, and a model key
+can only go to a model address over https (or to this computer). Each fix has a regression test in
+`tests/test_security_review.py`. Built and tested 2026-12-21 and 22: the full suite (over 500 tests) runs against a stub model
+on every change. The first live run was on 2026-12-21, with a local
 writer and a cloud reviewer from another model family, from the command line and, separately, from the
 app (setup, model check, chat). In that run the review caught a real slip: asked to draft a note about
 a promise the DRI had just stated, the writer replied it had no record of it, and the reviewer marked
@@ -82,11 +87,19 @@ not been run yet.
 
 ## Install
 
-Python 3.11 or newer.
+Python 3.11 or newer, on Windows, macOS or Linux.
+
+From a clone:
 
 ```
 pip install -e .[test]
+python -m pytest -q
 ```
+
+We distribute it ourselves, from this repository; it is not on PyPI. Each version tag is tested, built,
+installed in a clean environment and attached to a GitHub release with its SHA-256 sums
+(`.github/workflows/release.yml`). Once the repository is public, `pip install git+https://github.com/salucallc/shi-agent`
+installs the latest code.
 
 ## Quickstart: the app
 
@@ -139,6 +152,7 @@ writes, the other reviews.
 | `approve N`, `deny N` | DRI | decide a proposal (signed) |
 | `amend --code/--charter --reason R` | DRI | bind a changed charter or code (signed) |
 | `resume --reason R` | DRI | lift a halt after review (signed) |
+| `rewrap-key` | DRI | re-encrypt the DRI key with the stronger 0.1.1 wrapping (entities born before 0.1.1); the old file is kept, named TO-DELETE |
 | `remember "text"` | DRI | add a memory you vouch for (signed) |
 | `dream` | anyone | drift check; records its report |
 | `export` | anyone | everything, content included, as JSON (Principle 12) |
@@ -156,8 +170,9 @@ writes, the other reviews.
 | `session open/close/list` | your harness | record a harness starting or finishing work with the entity |
 | `say "text" --session N` | DRI | one turn, recorded as coming through that harness session |
 
-`--home DIR` or `--entity NAME` picks the entity. `SHI_AGENT_DRI_PASSPHRASE` supplies the passphrase
-non-interactively (for scripts and tests).
+`--home DIR` or `--entity NAME` picks the entity. For scripts and tests, `--passphrase-from-env` reads the
+passphrase from `SHI_AGENT_DRI_PASSPHRASE`; without the flag a set variable is refused, so a process that
+merely shares your environment (an AI harness with a shell, for one) cannot sign as you.
 
 ## Using it from Claude Code and other harnesses
 
@@ -169,14 +184,14 @@ the same things are on the command line.
 ### Claude Code
 
 ```
-shi-agent --entity ava mcp --check      # runs the boot gate and reports; changes nothing
-claude mcp add shi-agent-ava -- shi-agent --entity ava mcp
+shi-agent --entity elysium mcp --check      # runs the boot gate and reports; changes nothing
+claude mcp add shi-agent-elysium -- shi-agent --entity elysium mcp
 ```
 
-`shi-agent --entity ava mcp --config` prints the client config and edits no settings file, for any client
+`shi-agent --entity elysium mcp --config` prints the client config and edits no settings file, for any client
 that takes an `mcpServers` block (Claude Desktop, Cursor, VS Code, a project's `.mcp.json`). In Claude
 Code the tools then appear as `mcp__shi-agent-ava__recall` and so on. Ask it, for example, "check what
-ava remembers about the backup plan before you change it".
+elysium remembers about the backup plan before you change it".
 
 | Tool | What it does | Writes to the chain |
 |---|---|---|
@@ -201,9 +216,9 @@ and the console's Activity page says so too: "Through claude-code, you asked ...
 Codex, in `~/.codex/config.toml`:
 
 ```
-[mcp_servers.shi-agent-ava]
+[mcp_servers.shi-agent-elysium]
 command = "shi-agent"
-args = ["--entity", "ava", "mcp"]
+args = ["--entity", "elysium", "mcp"]
 ```
 
 ### Without MCP
@@ -211,10 +226,10 @@ args = ["--entity", "ava", "mcp"]
 Any harness that can run a command can do the same from a shell:
 
 ```
-shi-agent --entity ava session open --harness nightly-review --ref "$RUN_ID"   # prints the session block
-shi-agent --entity ava recall "what did we decide about backups"
-shi-agent --entity ava say "Summarise last night's alerts" --session 41
-shi-agent --entity ava session close --ref "$RUN_ID" --summary "nightly run"
+shi-agent --entity elysium session open --harness nightly-review --ref "$RUN_ID"   # prints the session block
+shi-agent --entity elysium recall "what did we decide about backups"
+shi-agent --entity elysium say "Summarise last night's alerts" --session 41
+shi-agent --entity elysium session close --ref "$RUN_ID" --summary "nightly run"
 ```
 
 ### What a harness cannot do
@@ -418,8 +433,15 @@ against an entity home; `tools/make_banner.py` renders the banner and the social
 
 - selfdiag adds behaviour, not security. A fooled or compromised model may pass its own review; the gate,
   the seal and the record must hold without it. A reading is a disclosed reconstruction, not proof.
-- Tamper-evident shows a record was changed. It does not show that what was first written was true, and
-  someone with the operating key and the disk can write new, validly signed blocks.
+- Tamper-evident shows a record was changed. It does not show that what was first written was true.
+  The operating key sits on disk unencrypted, so the entity can write while you are away; someone holding
+  it can write new turns, proposals and halts, and can rewrite the head anchor. They cannot write the
+  blocks only you sign (genesis, amendments, decisions, resumes, NHE enrolment, memories vouched as
+  yours): the boot gate refuses any of those not signed by your key. A rollback of the whole home to an
+  older copy also verifies; `shi-agent verify` prints the head hash, and `verify --head HASH` later shows
+  nothing was removed since.
+- Entities born before 0.1.1 keep their record format: their audit export binds order and signatures but
+  not each block's kind and time, and their key wrapping is weaker until `shi-agent rewrap-key`.
 - Python cannot guarantee a dropped key is wiped from memory; the retirement key is never written to disk.
 - Accountable to one person is not obedient to one person: the constitution is a floor, including for
   third parties.
@@ -518,7 +540,7 @@ It lives at `~/.shi-agent/supporter.jwt`, outside every entity's home, so no ent
 [Functional Source License 1.1, Apache 2.0 Future License](LICENSE) (FSL-1.1-ALv2), Copyright 2026
 Saluca LLC. You may use, modify and redistribute it for any purpose except a competing commercial
 product or service. Each version becomes Apache-2.0 two years after it is made available. Before
-2026-12-21 the code was under a proprietary licence; see [NOTICE](NOTICE). The repository is private.
+2026-12-21 the code was under a proprietary licence; see [NOTICE](NOTICE).
 
 ## Links
 
@@ -671,6 +693,11 @@ the test that proves it.
 | C62 | the same things are on the command line | README.md | shipped | shi_agent/harness.py::open_session | shi_agent/cli.py: harness.open_session( | tests/test_harness.py::test_cli_sessions_for_harnesses_without_mcp |  |
 | C63 | light, dark or your system's, picked at the foot of the sidebar | README.md | shipped | shi_agent/theme.py::apply | shi_agent/console.py: theme.apply( | tests/test_theme.py::test_choice_is_written_into_every_page | also test_app_pages_carry_the_switch_too, test_dark_tokens_read_and_match_the_palette |
 | C64 | the console switches the same way without running a script | README.md | shipped | shi_agent/theme.py::set_cookie | shi_agent/console.py: theme.set_cookie( | tests/test_theme.py::test_console_still_runs_no_script | also test_switch_never_sends_you_off_this_server |
+| C65 | the boot gate refuses any of those not signed by your key | README.md | shipped | shi_agent/chain.py::signer_problem | shi_agent/chain.py: signer_problem( | tests/test_security_review.py::test_dri_only_blocks_signed_by_the_operating_key_break_the_chain | 2026-12-22 review, finding 1 |
+| C66 | `verify --head HASH` later shows nothing was removed since | README.md | shipped | shi_agent/chain.py::Chain | shi_agent/cli.py: ent.chain.verify( | tests/test_security_review.py::test_a_head_the_dri_kept_must_still_be_in_the_chain | finding 2; the head anchor: tests/test_security_review.py::test_deleting_the_newest_blocks_is_detected |
+| C67 | the audit export binds each block's kind and time | README.md | shipped | shi_agent/export.py::verify_audit_bundle | shi_agent/cli.py: verify_audit_bundle( | tests/test_security_review.py::test_relabelling_or_backdating_an_exported_block_is_detected | finding 3, format 2 entities |
+| C68 | harness text is never recalled as yours | README.md | shipped | shi_agent/soul.py::recall | shi_agent/agent.py: soul.recall( | tests/test_security_review.py::test_text_from_a_harness_is_never_recalled_as_the_dri | finding 4 |
+| C69 | a model key can only go to a model address over https | README.md | shipped | shi_agent/models.py::endpoint_problem | shi_agent/models.py: endpoint_problem( | tests/test_security_review.py::test_unsafe_model_endpoints_are_refused_before_any_call | finding 7; loopback http allowed |
 
 
 ===== Module docstrings =====
@@ -712,11 +739,26 @@ without it, and `shi-agent console` remains the read-only view to give an observ
 chain.py - the append-only, signed, SHA-512 hash chain (SQLite, one writer).
 
 Every block: seq, ts, kind, payload, prev, hash, signer pubkey, signature.
-  hash = SHA-512(canon({seq, ts, kind, payload, prev, signer}))
+  format 2 (genesis payload "chain_format": 2, every entity born from 0.1.1 on):
+    hash = SHA-512(canon({v: 2, seq, ts, kind, payload_hash, prev, signer})),
+    payload_hash = SHA-512(canon(payload)), so a stranger holding only the audit export can recompute
+    the hash and check seq, time, kind and link without seeing the content.
+  format 1 (older entities): hash = SHA-512(canon({seq, ts, kind, payload, prev, signer})).
   sig  = Ed25519(signer, hash bytes)
 
-Tamper-evident, not immutable: an edit, a deletion or a reorder breaks verify(). It does not show
-that what was first written was true.
+Who may sign what (SIGNER_POLICY, checked by verify() when it knows the DRI's key): genesis, amend,
+decision, resume and nhe blocks only by the DRI; a memory that claims the DRI as its source only by
+the DRI; anchors only by the DRI, apart from the two genesis writes at seq 1 and 2. Everything else
+by the DRI or the operating key.
+
+The head anchor (chain.head, beside chain.db) records the newest seq and hash, signed by the key that
+wrote it. A chain shorter than its anchor is a truncation. What it does not cover: someone holding the
+operating key (stored unencrypted, by design) can rewrite the anchor, and a rollback of both files to
+an older copy matches itself. For those, keep the head hash the CLI prints (`shi-agent verify`) and
+compare it later (`shi-agent verify --head HASH`).
+
+Tamper-evident, not immutable: an edit, a reorder, a deletion inside the chain, or a truncation below
+the anchor breaks verify(). It does not show that what was first written was true.
 
 The same chain holds the audit record (turns, readings, decisions) and the soul (memories, anchors),
 so one verify covers both.
@@ -784,9 +826,11 @@ export.py - two exports, two audiences, never merged (the salucaos AUDITOR-EXPOR
 
 audit      For a stranger: a reviewer, an insurer, a court. Every block's seq, time, kind, link, hash,
            signer and signature, plus the seal and the genesis public keys. CONTENT-BLIND by shape: it is
-           built from columns that hold no payload, so no conversation or memory text can reach it. It
-           proves what happened and in what order, and that nothing was edited, inserted or removed. It
-           does not show what was said; the hash commits to it without revealing it.
+           built from columns that hold no payload, plus a hash of each payload, so no conversation or
+           memory text can reach it. For an entity born from 0.1.1 on (chain format 2) a stranger can
+           recompute every block hash from the bundle alone, so seq, time, kind, signer and order are all
+           bound; the head anchor shows the bundle was not cut short. Older entities (format 1) bind order
+           and signatures but not kind or time, and the bundle says so. It does not show what was said.
 principal  For the DRI: everything, content included (Constitution Principle 12, relationship
            portability).
 

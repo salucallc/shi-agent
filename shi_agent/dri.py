@@ -21,7 +21,8 @@ def _open(home: Path, passphrase: str):
     g = chain.genesis()
     if g is None:
         raise Halt("no genesis block")
-    ok, msg = chain.verify(allowed_signers={g.payload["dri_pubkey"], g.payload["operating_pubkey"]})
+    ok, msg = chain.verify(allowed_signers={g.payload["dri_pubkey"], g.payload["operating_pubkey"]},
+                           dri_pub=g.payload["dri_pubkey"])
     if not ok:
         raise Halt(f"chain: {msg}")
     ok, msg = seal_mod.verify(seal_mod.load(home / "seal.json"))
@@ -87,6 +88,31 @@ def remember(home: Path, passphrase: str, text: str) -> dict:
         payload["nhe_record"] = rid
     b = chain.append("memory", payload, key)
     return {"seq": b.seq, **({"nhe_record": rid} if rid else {})}
+
+
+def rewrap_key(home: Path, passphrase: str) -> dict:
+    """Re-encrypt the DRI key with the 0.1.1 wrapping (bcrypt-pbkdf, crypto.KDF_ROUNDS). The key itself
+    is unchanged, so nothing in the chain changes. The old file is kept, renamed with TO-DELETE in its
+    name: it is a copy of the same key under the weaker wrapping, so delete it once this works."""
+    import os
+    import time
+    chain, key = _open(home, passphrase)
+    chain.close()
+    path = Path(home) / "keys" / "dri.pem"
+    if not crypto.weakly_wrapped(path):
+        return {"rewrapped": False, "detail": "the DRI key already uses the current wrapping"}
+    new = path.with_name("dri.pem.new")
+    fd = os.open(new, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(crypto.key_bytes(key, passphrase))
+    if crypto.pub_hex(crypto.load_key(new, passphrase)) != crypto.pub_hex(key):
+        new.unlink()
+        raise RuntimeError("the re-wrapped key did not read back as the same key; nothing was changed")
+    old = path.with_name(f"dri.pem.TO-DELETE-weak-wrap-{time.strftime('%Y%m%d-%H%M%S')}")
+    os.replace(path, old)
+    os.replace(new, path)
+    return {"rewrapped": True, "old_file": str(old),
+            "detail": f"done; the old, weaker copy is at {old}: delete it once you have checked the new one"}
 
 
 def nhe_enroll(home: Path, passphrase: str) -> dict:

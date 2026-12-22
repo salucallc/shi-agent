@@ -43,11 +43,11 @@ def call(app, path, form=None, csrf=True, cookie=True):
     c = http.client.HTTPConnection("127.0.0.1", app.port, timeout=30)
     h = {"Host": f"127.0.0.1:{app.port}"}
     if cookie:
-        h["Cookie"] = f"shi_console={app.token}"
+        h["Cookie"] = f"{app.cookie}={app.token}"
     body = None
     if form is not None:
         if csrf:
-            form = {"csrf": app.token, **form}
+            form = {"csrf": app.csrf, **form}
         body = urlencode(form)
         h["Content-Type"] = "application/x-www-form-urlencoded"
     c.request("POST" if form is not None else "GET", path, body=body, headers=h)
@@ -276,6 +276,12 @@ def test_an_older_entity_is_enrolled_from_the_app(app, monkeypatch):
     db.execute("DELETE FROM blocks WHERE kind='nhe'")
     db.commit()
     db.close()
+    # An older entity's head anchor points at its real last block: re-anchor after the deletion.
+    from shi_agent import crypto
+    from shi_agent.chain import Chain
+    ch = Chain(home / "chain.db")
+    ch._write_anchor(ch.head(), crypto.load_key(home / "keys" / "operating.pem"))
+    ch.close()
     page = call(app, "/")[2]
     assert "Give it an NHE identity" in page
     s, h, _ = call(app, "/nhe-enroll", {"passphrase": PASS})

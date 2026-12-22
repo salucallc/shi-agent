@@ -32,6 +32,12 @@ def _age(ts: float) -> str:
     return f"{int(d // 86400)} d ago"
 
 
+def _harness(via) -> str | None:
+    if not via:
+        return None
+    return str(via.get("harness") or "unnamed") if isinstance(via, dict) else str(via)
+
+
 def anchors(chain: Chain) -> list[dict]:
     return [{"anchor": b.payload["anchor"], "text": b.payload["text"], "seq": b.seq}
             for b in chain.blocks(kind="anchor")]
@@ -48,7 +54,13 @@ def recall(chain: Chain, query: str, k: int = 6, exclude_recent_turns: int = 0) 
     if exclude_recent_turns:
         turns = turns[:-exclude_recent_turns] if len(turns) > exclude_recent_turns else []
     for b in turns:
-        items.append((b, f"DRI said: {b.payload['user']}", "conversation", "dri"))
+        via = _harness(b.payload.get("via"))
+        if via:
+            # Text that came in through a harness (MCP `ask`, `say --session`) may carry whatever the
+            # harness read: it is never served back as the DRI's own words.
+            items.append((b, f"Harness {via} sent: {b.payload['user']}", f"harness:{via}", "unverified"))
+        else:
+            items.append((b, f"DRI said: {b.payload['user']}", "conversation", "dri"))
         items.append((b, f"I said: {b.payload['reply']}", f"model:{b.payload.get('model')}", "unverified"))
     scored = []
     for b, text, source, trust in items:
@@ -81,6 +93,8 @@ def recent_readings(chain: Chain, n: int = 3) -> list[dict]:
 def history(chain: Chain, n: int = 8) -> list[dict]:
     msgs = []
     for b in reversed(chain.blocks(kind="turn", limit=n, newest_first=True)):
-        msgs.append({"role": "user", "content": b.payload["user"]})
+        via = _harness(b.payload.get("via"))
+        msgs.append({"role": "user", "content": (f"[sent through the harness {via}, not typed by the DRI] "
+                                                 if via else "") + b.payload["user"]})
         msgs.append({"role": "assistant", "content": b.payload["reply"]})
     return msgs

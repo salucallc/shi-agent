@@ -175,7 +175,7 @@ def console(tmp_path):
 def page(srv) -> str:
     import http.client
     c = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=10)
-    c.request("GET", "/", headers={"Host": f"127.0.0.1:{srv.port}", "Cookie": f"shi_console={srv.token}"})
+    c.request("GET", "/", headers={"Host": f"127.0.0.1:{srv.port}", "Cookie": f"{srv.cookie}={srv.token}"})
     r = c.getresponse()
     body = r.read().decode()
     c.close()

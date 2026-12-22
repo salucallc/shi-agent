@@ -36,8 +36,8 @@ import httpx
 import yaml
 
 from . import agent, constitution, dream as dream_mod, dri, genesis as gen_mod, models
-from .console import (HALT_REQUEST, HEADERS, Console, Handler, View, esc, kv, page_memory,
-                      page_overview, page_proposals, shell, tag, verdict_box, when)
+from .console import (HALT_REQUEST, HEADERS, Console, Handler, View, body_length, esc, kv, page_memory,
+                      page_overview, page_proposals, session_keys, shell, tag, verdict_box, when)
 from .home import Halt, charter_hash, default_home, load_charter, open_entity, validate_charter
 
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
@@ -228,6 +228,9 @@ def charter_from_form(f: dict, base: dict) -> dict:
             m["api_key_env"] = env
         else:
             m.pop("api_key_env", None)
+        why = models.endpoint_problem(m)
+        if why:
+            raise ValueError(why)
         ms.append(m)
     if not ms:
         raise ValueError("add at least one model")
@@ -271,13 +274,13 @@ def page_entities(srv, msg="", err="") -> str:
     body = '<header><h2>Your entities</h2></header>' + message(msg, err)
     if found:
         items = "".join(
-            f'<li>{form("/entities", f'<input type="hidden" name="home" value="{esc(p.name)}">' + submit(p.name, primary=False), srv.token, "inline")}'
+            f'<li>{form("/entities", f'<input type="hidden" name="home" value="{esc(p.name)}">' + submit(p.name, primary=False), srv.csrf, "inline")}'
             f'<span class="note">{esc(p)}</span></li>' for p in found)
         body += f'<ul class="entity-list">{items}</ul>'
     else:
         body += '<p class="lede">None yet.</p>'
     body += '<p><a class="btn primary" href="/setup">Create a new entity</a></p>'
-    return bare("Your entities", body, srv.token)
+    return bare("Your entities", body, srv.csrf)
 
 
 def page_setup(srv, f: dict | None = None, results=None, msg="", err="") -> str:
@@ -309,8 +312,8 @@ def page_setup(srv, f: dict | None = None, results=None, msg="", err="") -> str:
                                                 busy="Asking each model to answer...", novalidate=True)
              + submit("Create the entity", "action", "create", busy="Creating keys, sealing the constitution...")
              + "</div>")
-    body += form("/setup", inner, srv.token)
-    return bare("Create an entity", body, srv.token)
+    body += form("/setup", inner, srv.csrf)
+    return bare("Create an entity", body, srv.csrf)
 
 
 def _rows_from_form(f: dict) -> list[dict]:
@@ -515,6 +518,7 @@ class App(Console):
         self.lock = threading.Lock()
         ThreadingHTTPServer.__init__(self, ("127.0.0.1" if host == "localhost" else host, port), AppHandler)
         self.port = self.server_address[1]
+        session_keys(self)
 
     @property
     def url(self) -> str:
@@ -536,7 +540,7 @@ class AppHandler(Handler):
         v = View(self.server.home)
         try:
             title, body, active = fn(v, *a, **kw)
-            self._html(shell(v, active, title, body, self.server.token, True))
+            self._html(shell(v, active, title, body, self.server.csrf, True))
         finally:
             v.close()
 
@@ -554,7 +558,7 @@ class AppHandler(Handler):
 
     def app_page(self, v, p, q):
         msg, err = (q.get("msg") or [""])[0][:300], (q.get("err") or [""])[0][:300]
-        t = self.server.token
+        t = self.server.csrf
         if p == "/chat":
             return page_chat(v, q, t, msg, err)
         if p == "/settings":
@@ -576,10 +580,12 @@ class AppHandler(Handler):
         url = urlparse(self.path)
         if not self._gate(url):
             return
-        n = min(int(self.headers.get("Content-Length") or 0), 128 * 1024)
+        n = body_length(self.headers, 128 * 1024)
+        if n is None:
+            return self._send(400, b"bad Content-Length", "text/plain; charset=utf-8")
         raw = parse_qs(self.rfile.read(n).decode("utf-8", "replace"), keep_blank_values=True)
         f = {k: v[0] for k, v in raw.items()}
-        if not secrets.compare_digest(f.get("csrf", ""), self.server.token):
+        if not secrets.compare_digest(f.get("csrf", ""), self.server.csrf):
             return self._send(403, b"bad form token", "text/plain; charset=utf-8")
         p = url.path.rstrip("/")
         pw = f.pop("passphrase", "")
@@ -749,10 +755,10 @@ def post_settings(h: AppHandler, f, pw):
         if f.get("action") == "check":
             results = {i: check_model(m) for i, m in enumerate(new["models"])}
             ok = all(r[0] for r in results.values())
-            return h._render(page_settings, h.server.token, f, results,
+            return h._render(page_settings, h.server.csrf, f, results,
                              msg="Every model answered." if ok else "", err="" if ok else "A model did not answer.")
         if charter_hash(new) == charter_hash(load_charter(home / "charter.yaml")):
-            return h._render(page_settings, h.server.token, f, err="Nothing changed.")
+            return h._render(page_settings, h.server.csrf, f, err="Nothing changed.")
         if not f.get("reason", "").strip():
             raise ValueError("Say why you are changing it.")
         with h.server.lock:
@@ -768,7 +774,7 @@ def post_settings(h: AppHandler, f, pw):
                 raise
         h._go("/settings", msg="Saved and signed.")
     except Exception as exc:
-        h._render(page_settings, h.server.token, f, err=friendly(exc))
+        h._render(page_settings, h.server.csrf, f, err=friendly(exc))
 
 
 POSTS = {"/quit": post_quit, "/entities": post_entities, "/setup": post_setup, "/chat": post_chat,

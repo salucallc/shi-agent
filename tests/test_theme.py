@@ -14,7 +14,7 @@ STATIC = Path(__file__).resolve().parent.parent / "shi_agent" / "static"
 
 
 def with_theme(srv, path, choice):
-    return req(srv, path, headers={"Cookie": f"shi_console={srv.token}; shi-theme={choice}"})
+    return req(srv, path, headers={"Cookie": f"{srv.cookie}={srv.token}; shi-theme={choice}"})
 
 
 def test_console_switch_sets_a_cookie_and_returns_you(srv):

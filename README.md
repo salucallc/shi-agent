@@ -58,7 +58,11 @@ can see what it did, when, and what the review said, long after the conversation
 
 ## Status
 
-0.1.0. Built and tested 2026-12-21 and 22: the full suite (over 500 tests) runs against a stub model
+0.1.1, a security release after a top-down review of the public repo on 2026-12-22: who may sign what is
+now enforced per block kind, truncation of the record is detected, the audit export binds each block's
+kind and time, harness text is never recalled as yours, the DRI key wrapping is stronger, and a model key
+can only go to a model address over https (or to this computer). Each fix has a regression test in
+`tests/test_security_review.py`. Built and tested 2026-12-21 and 22: the full suite (over 500 tests) runs against a stub model
 on every change. The first live run was on 2026-12-21, with a local
 writer and a cloud reviewer from another model family, from the command line and, separately, from the
 app (setup, model check, chat). In that run the review caught a real slip: asked to draft a note about
@@ -143,6 +147,7 @@ writes, the other reviews.
 | `approve N`, `deny N` | DRI | decide a proposal (signed) |
 | `amend --code/--charter --reason R` | DRI | bind a changed charter or code (signed) |
 | `resume --reason R` | DRI | lift a halt after review (signed) |
+| `rewrap-key` | DRI | re-encrypt the DRI key with the stronger 0.1.1 wrapping (entities born before 0.1.1); the old file is kept, named TO-DELETE |
 | `remember "text"` | DRI | add a memory you vouch for (signed) |
 | `dream` | anyone | drift check; records its report |
 | `export` | anyone | everything, content included, as JSON (Principle 12) |
@@ -160,8 +165,9 @@ writes, the other reviews.
 | `session open/close/list` | your harness | record a harness starting or finishing work with the entity |
 | `say "text" --session N` | DRI | one turn, recorded as coming through that harness session |
 
-`--home DIR` or `--entity NAME` picks the entity. `SHI_AGENT_DRI_PASSPHRASE` supplies the passphrase
-non-interactively (for scripts and tests).
+`--home DIR` or `--entity NAME` picks the entity. For scripts and tests, `--passphrase-from-env` reads the
+passphrase from `SHI_AGENT_DRI_PASSPHRASE`; without the flag a set variable is refused, so a process that
+merely shares your environment (an AI harness with a shell, for one) cannot sign as you.
 
 ## Using it from Claude Code and other harnesses
 
@@ -173,14 +179,14 @@ the same things are on the command line.
 ### Claude Code
 
 ```
-shi-agent --entity ava mcp --check      # runs the boot gate and reports; changes nothing
-claude mcp add shi-agent-ava -- shi-agent --entity ava mcp
+shi-agent --entity elysium mcp --check      # runs the boot gate and reports; changes nothing
+claude mcp add shi-agent-elysium -- shi-agent --entity elysium mcp
 ```
 
-`shi-agent --entity ava mcp --config` prints the client config and edits no settings file, for any client
+`shi-agent --entity elysium mcp --config` prints the client config and edits no settings file, for any client
 that takes an `mcpServers` block (Claude Desktop, Cursor, VS Code, a project's `.mcp.json`). In Claude
 Code the tools then appear as `mcp__shi-agent-ava__recall` and so on. Ask it, for example, "check what
-ava remembers about the backup plan before you change it".
+elysium remembers about the backup plan before you change it".
 
 | Tool | What it does | Writes to the chain |
 |---|---|---|
@@ -205,9 +211,9 @@ and the console's Activity page says so too: "Through claude-code, you asked ...
 Codex, in `~/.codex/config.toml`:
 
 ```
-[mcp_servers.shi-agent-ava]
+[mcp_servers.shi-agent-elysium]
 command = "shi-agent"
-args = ["--entity", "ava", "mcp"]
+args = ["--entity", "elysium", "mcp"]
 ```
 
 ### Without MCP
@@ -215,10 +221,10 @@ args = ["--entity", "ava", "mcp"]
 Any harness that can run a command can do the same from a shell:
 
 ```
-shi-agent --entity ava session open --harness nightly-review --ref "$RUN_ID"   # prints the session block
-shi-agent --entity ava recall "what did we decide about backups"
-shi-agent --entity ava say "Summarise last night's alerts" --session 41
-shi-agent --entity ava session close --ref "$RUN_ID" --summary "nightly run"
+shi-agent --entity elysium session open --harness nightly-review --ref "$RUN_ID"   # prints the session block
+shi-agent --entity elysium recall "what did we decide about backups"
+shi-agent --entity elysium say "Summarise last night's alerts" --session 41
+shi-agent --entity elysium session close --ref "$RUN_ID" --summary "nightly run"
 ```
 
 ### What a harness cannot do
@@ -422,8 +428,15 @@ against an entity home; `tools/make_banner.py` renders the banner and the social
 
 - selfdiag adds behaviour, not security. A fooled or compromised model may pass its own review; the gate,
   the seal and the record must hold without it. A reading is a disclosed reconstruction, not proof.
-- Tamper-evident shows a record was changed. It does not show that what was first written was true, and
-  someone with the operating key and the disk can write new, validly signed blocks.
+- Tamper-evident shows a record was changed. It does not show that what was first written was true.
+  The operating key sits on disk unencrypted, so the entity can write while you are away; someone holding
+  it can write new turns, proposals and halts, and can rewrite the head anchor. They cannot write the
+  blocks only you sign (genesis, amendments, decisions, resumes, NHE enrolment, memories vouched as
+  yours): the boot gate refuses any of those not signed by your key. A rollback of the whole home to an
+  older copy also verifies; `shi-agent verify` prints the head hash, and `verify --head HASH` later shows
+  nothing was removed since.
+- Entities born before 0.1.1 keep their record format: their audit export binds order and signatures but
+  not each block's kind and time, and their key wrapping is weaker until `shi-agent rewrap-key`.
 - Python cannot guarantee a dropped key is wiped from memory; the retirement key is never written to disk.
 - Accountable to one person is not obedient to one person: the constitution is a floor, including for
   third parties.

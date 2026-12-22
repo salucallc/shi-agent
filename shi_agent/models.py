@@ -14,6 +14,8 @@ base_url "stub://" routes to STUB, a callable used by the tests and by `--dry-ru
 from __future__ import annotations
 
 import os
+import re
+from urllib.parse import urlsplit
 import time
 from dataclasses import dataclass
 
@@ -39,7 +41,43 @@ def _call(entry: dict, messages: list[dict], timeout: float) -> str:
     return _call_full(entry, messages, timeout)[0]
 
 
+LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+# Variables a model key must never be read from: shi-agent's own, and well-known cloud and code-host
+# credentials. A charter or a settings form naming one would send it, as a Bearer token, to the model host.
+DENIED_KEY_VARS = {"GITHUB_TOKEN", "GH_TOKEN", "GH_ENTERPRISE_TOKEN", "GITLAB_TOKEN", "NPM_TOKEN",
+                   "PYPI_TOKEN", "TWINE_PASSWORD", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_API_KEY",
+                   "GOOGLE_APPLICATION_CREDENTIALS", "AZURE_CLIENT_SECRET", "DOCKER_PASSWORD",
+                   "SSH_AUTH_SOCK", "VAULT_TOKEN", "KUBECONFIG", "DATABASE_URL"}
+DENIED_KEY_PREFIXES = ("SHI_AGENT_", "AWS_", "ARM_", "GCP_", "GCLOUD_")
+
+
+def endpoint_problem(entry: dict) -> str | None:
+    """None if this model entry may be called, else why not. Checked before every call, so no
+    path (a turn, a review, the app's "Check the models") can send a key where it should not go."""
+    url = str(entry.get("base_url") or "")
+    if url.startswith("stub://"):
+        return None
+    u = urlsplit(url)
+    if u.scheme not in ("http", "https") or not u.hostname:
+        return f"model {entry.get('name')}: the address must start with http:// or https://"
+    if u.username or u.password:
+        return f"model {entry.get('name')}: put no user name or password in the address; use a key variable"
+    env = entry.get("api_key_env")
+    if env:
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", env):
+            return f"model {entry.get('name')}: the key variable must be a variable NAME"
+        if env.upper() in DENIED_KEY_VARS or env.upper().startswith(DENIED_KEY_PREFIXES):
+            return f"model {entry.get('name')}: {env} holds another credential, not a model key"
+        if u.scheme != "https" and u.hostname not in LOOPBACK:
+            return (f"model {entry.get('name')}: a key is only sent over https (or to this computer); "
+                    "this address is http")
+    return None
+
+
 def _call_full(entry: dict, messages: list[dict], timeout: float) -> tuple[str, dict | None]:
+    why = endpoint_problem(entry)
+    if why:
+        raise ValueError(why)
     if entry["base_url"].startswith("stub://"):
         if STUB is None:
             raise RuntimeError("stub model configured but no stub responder is set")
