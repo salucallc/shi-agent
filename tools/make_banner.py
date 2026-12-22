@@ -1,5 +1,5 @@
 """Render docs/img/banner-<date>.jpg (1200 x 300) and the social preview (1280 x 640) in the Saluca Labs
-repo-banner style (C:/AI/saluca-labs-graphics-2026-10-23). Playwright, Chromium.
+repo-banner style. Playwright, Chromium.
 
 Usage: python tools/make_banner.py PORTRAIT.jpg OUT_DIR DATE
 """

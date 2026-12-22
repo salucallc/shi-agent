@@ -1,0 +1,58 @@
+# Publish shi-agent to PyPI when a release tag (v*) is pushed.
+#
+# Trusted publishing: PyPI trusts this workflow in this repository, under the `pypi` environment,
+# and mints a short-lived token for the one upload. No PyPI token is stored anywhere. The trusted
+# publisher is registered on PyPI by the project's owner; until it is, the publish step fails closed.
+#
+# GitHub-hosted runners only, never self-hosted: this repository is public.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: The tag must match the package version
+        run: |
+          want="v$(python -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")"
+          test "$GITHUB_REF_NAME" = "$want" || { echo "tag $GITHUB_REF_NAME does not match version $want"; exit 1; }
+      - name: Test
+        run: pip install -r requirements.txt && pip install --no-deps -e . && python -m pytest -q
+      - name: Build
+        run: pip install build==1.6.1 twine==7.0.0 && python -m build && python -m twine check --strict dist/*
+      - name: Install the wheel cleanly and run it
+        run: |
+          python -m venv /tmp/clean && /tmp/clean/bin/pip install dist/*.whl
+          /tmp/clean/bin/shi-agent --help > /dev/null
+          /tmp/clean/bin/python -c "import shi_agent, pathlib; s = pathlib.Path(shi_agent.__file__).parent / 'static'; assert (s / 'theme-dark.css').exists() and (s / 'shi-agent.js').exists()"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
