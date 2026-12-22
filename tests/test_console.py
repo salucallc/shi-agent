@@ -182,3 +182,11 @@ def test_key_not_logged(srv, capfd, caplog):
     req(srv, "/?token=wrong", cookie=False)
     out, err = capfd.readouterr()
     assert srv.token not in out + err + caplog.text
+
+
+def test_the_footer_shows_the_users_folder_as_a_tilde(tmp_path, monkeypatch):
+    from pathlib import Path
+    from shi_agent.console import shown_home
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path / "someone"))
+    assert shown_home(tmp_path / "someone" / ".shi-agent" / "elysium") == "~/.shi-agent/elysium"
+    assert shown_home(tmp_path / "elsewhere") == str(tmp_path / "elsewhere")
