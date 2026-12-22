@@ -17,5 +17,7 @@ LICENCE HISTORY, STATED PLAINLY
   Commits before 2026-12-21 (this change)    Saluca LLC proprietary licence, no rights granted
   From this commit onward                    FSL-1.1-ALv2
 
-The repository is private. The licence states the terms that apply to anyone given access;
-it does not make the repository public.
+Whether the repository is private or public, the earlier commits are not relicensed:
+anything first committed before 2026-12-21 and not carried forward unchanged stays under
+the proprietary licence above, with no rights granted, even where it can be read in the
+history. The current code, all of it, is under FSL-1.1-ALv2.

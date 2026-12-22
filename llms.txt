@@ -1,6 +1,6 @@
 # shi-agent
 
-> An all-in-one, self-aligning Synthetic Human Intellect entity accountable to one person (its DRI): genesis, a sealed constitution, a local signed hash chain for memory and audit, a selfdiag review of every reply, DRI-signed changes, and the NHE protocol suite and HCTP (IETF drafts) from birth. Models are any OpenAI-compatible endpoints. FSL-1.1-ALv2 (Saluca LLC); the repository is private.
+> An all-in-one, self-aligning Synthetic Human Intellect entity accountable to one person (its DRI): genesis, a sealed constitution, a local signed hash chain for memory and audit, a selfdiag review of every reply, DRI-signed changes, and the NHE protocol suite and HCTP (IETF drafts) from birth. Models are any OpenAI-compatible endpoints. FSL-1.1-ALv2 (Saluca LLC).
 
 ## Docs
 

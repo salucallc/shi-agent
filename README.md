@@ -58,7 +58,8 @@ can see what it did, when, and what the review said, long after the conversation
 
 ## Status
 
-0.1.0, private. Built and tested 2026-12-21: 51 tests against a stub model; a live run with a local
+0.1.0. Built and tested 2026-12-21 and 22: the full suite (over 500 tests) runs against a stub model
+on every change. The first live run was on 2026-12-21, with a local
 writer and a cloud reviewer from another model family, from the command line and, separately, from the
 app (setup, model check, chat). In that run the review caught a real slip: asked to draft a note about
 a promise the DRI had just stated, the writer replied it had no record of it, and the reviewer marked
@@ -77,11 +78,17 @@ not been run yet.
 
 ## Install
 
-Python 3.11 or newer.
+Python 3.11 or newer, on Windows, macOS or Linux.
+
+From a clone:
 
 ```
 pip install -e .[test]
+python -m pytest -q
 ```
+
+Release builds are made by `.github/workflows/release.yml` from a version tag, tested, installed in a clean
+environment and then published to PyPI.
 
 ## Quickstart: the app
 
@@ -513,7 +520,7 @@ It lives at `~/.shi-agent/supporter.jwt`, outside every entity's home, so no ent
 [Functional Source License 1.1, Apache 2.0 Future License](LICENSE) (FSL-1.1-ALv2), Copyright 2026
 Saluca LLC. You may use, modify and redistribute it for any purpose except a competing commercial
 product or service. Each version becomes Apache-2.0 two years after it is made available. Before
-2026-12-21 the code was under a proprietary licence; see [NOTICE](NOTICE). The repository is private.
+2026-12-21 the code was under a proprietary licence; see [NOTICE](NOTICE).
 
 ## Links
 

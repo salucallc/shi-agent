@@ -19,5 +19,6 @@ jobs:
     uses: salucallc/ci-shared/.github/workflows/merge-gate.yml@181afc7a833a230ecc32b7f11a329617af744d18
     with:
       gate-ref: 181afc7a833a230ecc32b7f11a329617af744d18
-      # vars.CI_RUNNER (org variable): self-hosted runners; unset = GitHub-hosted. KB/workflows/ci-self-hosted-runner.md
-      runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
+      # Private: vars.CI_RUNNER (self-hosted) if set. Public: always GitHub-hosted, never a self-hosted
+      # runner, so a fork's pull request cannot run code on our hosts. KB/workflows/ci-self-hosted-runner.md
+      runs-on: ${{ (github.event.repository.private && vars.CI_RUNNER) || 'ubuntu-24.04' }}
