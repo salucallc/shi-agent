@@ -1,0 +1,5 @@
+# shi.saluca.com. Cloudflare prepends its managed rules and content signals for the saluca.com zone.
+User-agent: *
+Allow: /
+
+Sitemap: https://shi.saluca.com/sitemap.xml

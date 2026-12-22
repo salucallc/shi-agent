@@ -4,18 +4,74 @@
   ship blocked; the only outside script it allows is Cloudflare Web Analytics;
 - every image the page names exists, and no file in public/ goes unused;
 - charset meta, absolute og:image and canonical on shi.saluca.com;
+- the crawl files: robots.txt names the sitemap, every sitemap URL is served from public/, llms.txt is the
+  repository's own, the IndexNow key file holds its own name, and the JSON-LD parses, is free, and names the
+  version in pyproject.toml (so a release that forgets the page fails here);
+- no file in public/ that nothing accounts for;
 - no em or en dashes in any served text.
 
 Usage: python site/check_site.py   (from anywhere)
 """
 import base64
 import hashlib
+import json
 import re
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PUBLIC = HERE / "public"
+
+
+ROOT_FILES = {"index.html", "robots.txt", "sitemap.xml", "llms.txt"}
+
+
+def crawl_problems(page: str) -> list:
+    out = []
+    robots = (PUBLIC / "robots.txt").read_text(encoding="utf-8") if (PUBLIC / "robots.txt").is_file() else ""
+    if "Sitemap: https://shi.saluca.com/sitemap.xml" not in robots.splitlines():
+        out.append("robots.txt does not name https://shi.saluca.com/sitemap.xml")
+    try:
+        sitemap = (PUBLIC / "sitemap.xml").read_text(encoding="utf-8")
+    except OSError as exc:
+        return out + [f"sitemap.xml unreadable: {exc}"]
+    # Our own small file, so a pattern is enough; it avoids an XML parser altogether.
+    if 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"' not in sitemap:
+        out.append("sitemap.xml lacks the sitemaps.org namespace")
+    locs = re.findall(r"<loc>([^<]+)</loc>", sitemap)
+    if "https://shi.saluca.com/" not in locs:
+        out.append("sitemap.xml lacks the home page")
+    for loc in locs:
+        rel = loc.removeprefix("https://shi.saluca.com/") if loc.startswith("https://shi.saluca.com/") else None
+        if rel is None or not (PUBLIC / (rel or "index.html")).is_file():
+            out.append(f"sitemap URL is not served from public/: {loc}")
+    repo_llms = HERE.parent / "llms.txt"
+    if not (PUBLIC / "llms.txt").is_file() or (PUBLIC / "llms.txt").read_bytes() != repo_llms.read_bytes():
+        out.append("public/llms.txt differs from the repository's llms.txt; copy it again")
+    keys = [f for f in PUBLIC.glob("*.txt") if re.fullmatch(r"[0-9a-f]{32}", f.stem)]
+    if len(keys) != 1 or keys[0].read_text(encoding="utf-8").strip() != keys[0].stem:
+        out.append("need exactly one IndexNow key file whose content is its own name")
+    lds = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
+    try:
+        ld = json.loads(lds[0]) if len(lds) == 1 else None
+    except ValueError:
+        ld = None
+    version = re.search(r'^version = "([^"]+)"', (HERE.parent / "pyproject.toml").read_text(encoding="utf-8"), re.M)
+    if not ld:
+        out.append("the page needs exactly one JSON-LD block that parses")
+    else:
+        if ld.get("@type") != "SoftwareApplication" or ld.get("url") != "https://shi.saluca.com/":
+            out.append("JSON-LD is not the SoftwareApplication for https://shi.saluca.com/")
+        if (ld.get("offers") or {}).get("price") != "0":
+            out.append("JSON-LD offer is not free")
+        if not version or ld.get("softwareVersion") != version.group(1):
+            out.append(f"JSON-LD softwareVersion {ld.get('softwareVersion')!r} is not pyproject's "
+                       f"{version.group(1) if version else None!r}")
+    known = ROOT_FILES | {k.name for k in keys} | {"img"}
+    for f in PUBLIC.iterdir():
+        if f.name not in known:
+            out.append(f"unaccounted file public/{f.name}")
+    return out
 
 
 def problems():
@@ -51,7 +107,10 @@ def problems():
         if needle not in page:
             out.append(f"page lacks {needle}")
 
-    for f in [PUBLIC / "index.html", HERE / "src" / "index.js", HERE / "wrangler.toml", Path(__file__)]:
+    out += crawl_problems(page)
+
+    texts = [f for f in PUBLIC.iterdir() if f.suffix in (".html", ".txt", ".xml")]
+    for f in texts + [HERE / "src" / "index.js", HERE / "wrangler.toml", Path(__file__)]:
         text = f.read_text(encoding="utf-8")
         if "\u2014" in text or "\u2013" in text:
             out.append(f"dash in {f.name}")

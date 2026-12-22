@@ -1,0 +1,28 @@
+# shi-agent
+
+> An all-in-one, self-aligning Synthetic Human Intellect entity accountable to one person (its DRI): genesis, a sealed constitution, a local signed hash chain for memory and audit, a selfdiag review of every reply, DRI-signed changes, and the NHE protocol suite and HCTP (IETF drafts) from birth. Models are any OpenAI-compatible endpoints. FSL-1.1-ALv2 (Saluca LLC).
+
+## Docs
+
+- [README](README.md): what it is, commands, what happens in a turn, limits
+- [CLAIMS](CLAIMS.md): each capability mapped to code and test
+- [AGENTS](AGENTS.md): instructions for AI coding agents
+- [llms-full.txt](llms-full.txt): README, AGENTS, CLAIMS and every module docstring in one file
+- [Example charter](charter.example.yaml): name, DRI, principles, models
+
+## Code
+
+- [shi_agent/agent.py](shi_agent/agent.py): one turn
+- [shi_agent/selfdiag.py](shi_agent/selfdiag.py): the review
+- [shi_agent/home.py](shi_agent/home.py): the boot gate
+- [shi_agent/chain.py](shi_agent/chain.py): the signed hash chain
+- [shi_agent/app.py](shi_agent/app.py): the full app in the browser, for people who do not use a command line
+- [shi_agent/console.py](shi_agent/console.py): the DRI's read-only audit console
+- [shi_agent/export.py](shi_agent/export.py): the content-blind audit export and the full export
+- [shi_agent/speak.py](shi_agent/speak.py): the entity's NHE identity, audit, memory, authorization and HCTP continuity
+- [shi_agent/hostwatch.py](shi_agent/hostwatch.py): the host fingerprint, the metrics the entity's model chooses to watch there, and the heartbeat
+- [shi_agent/mcpserver.py](shi_agent/mcpserver.py): `shi-agent mcp`, the entity as a local stdio MCP server for Claude Code and other harnesses
+- [shi_agent/harness.py](shi_agent/harness.py): harness sessions, recall with provenance, turns marked with the harness they came through
+- [shi_agent/supporter.py](shi_agent/supporter.py): the optional supporter licence, checked offline; it unlocks nothing
+- [shi_agent/nhe/](shi_agent/nhe/): one module per draft (identity, audit, memory, bootstrap, authz, mesh, hctp)
+- [docs/nhe/arch.md](docs/nhe/arch.md): how shi-agent meets each NHE invariant and component
