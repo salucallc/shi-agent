@@ -1,0 +1,75 @@
+/* Copyright (c) 2026 Saluca LLC. All rights reserved.
+   SPDX-License-Identifier: FSL-1.1-ALv2
+
+   Dark theme for the app and the console, on Cristian's word (2026-12-22), as an exception to
+   UI-STANDARD.md section 2.1. See shi_agent/theme.py for why and how it is switched.
+
+   Same token names as saluca-palette.css, which stays vendored unedited; only the values change.
+   The accent keeps the house oxblood's hue, lightened until it reads on the dark ground.
+   Contrast measured on paper / panel / surface (#161314 / #1e1a1b / #262123):
+     ink 15.27 / 14.25 / 13.11      ink-soft 11.68 / 10.90 / 10.03    muted 7.22 / 6.73 / 6.20
+     accent 7.84 / 7.31 / 6.73      accent-hover 10.13 / 9.45 / 8.70  on-accent on accent 7.84
+     grant 8.65  deny 7.52  warn 9.56  info 8.70  verd 9.28  signal 7.49  signal-ink 8.47  seal 8.87 (on paper)
+     each status colour on its own wash: 5.94 to 7.18; ink on every wash: 11.47 or more
+     field-border 4.12 / 3.84 / 3.54 (a control boundary needs 3.0)
+   Light is the default whenever the system asks for light or the DRI picked it. */
+
+:root[data-theme="dark"] {
+  --paper: #161314;
+  --panel: #1e1a1b;
+  --surface: #262123;
+  --ink: #ede9e3;
+  --ink-soft: #d2cdc6;
+  --muted: #a7a19a;
+  --accent: #e3939b;
+  --accent-hover: #eeb0b6;
+  --on-accent: #161314;
+  --accent-wash: #3a2427;
+  --grant: #7fc08f;
+  --deny: #ef8a72;
+  --warn: #d9b75a;
+  --info: #9fb0ec;
+  --verd: #7cc4c4;
+  --grant-wash: #1f2c23;
+  --deny-wash: #3a231e;
+  --warn-wash: #332c18;
+  --info-wash: #20263a;
+  --verd-wash: #1c2e2e;
+  --seal-wash: #2f2a1f;
+  --signal: #e88d7a;
+  --signal-ink: #ef9a86;
+  --seal: #cdb07a;
+  --rule: #3a3436;
+  --field-border: #7d7577;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #161314;
+    --panel: #1e1a1b;
+    --surface: #262123;
+    --ink: #ede9e3;
+    --ink-soft: #d2cdc6;
+    --muted: #a7a19a;
+    --accent: #e3939b;
+    --accent-hover: #eeb0b6;
+    --on-accent: #161314;
+    --accent-wash: #3a2427;
+    --grant: #7fc08f;
+    --deny: #ef8a72;
+    --warn: #d9b75a;
+    --info: #9fb0ec;
+    --verd: #7cc4c4;
+    --grant-wash: #1f2c23;
+    --deny-wash: #3a231e;
+    --warn-wash: #332c18;
+    --info-wash: #20263a;
+    --verd-wash: #1c2e2e;
+    --seal-wash: #2f2a1f;
+    --signal: #e88d7a;
+    --signal-ink: #ef9a86;
+    --seal: #cdb07a;
+    --rule: #3a3436;
+    --field-border: #7d7577;
+  }
+}

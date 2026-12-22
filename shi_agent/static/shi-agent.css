@@ -129,3 +129,9 @@ dl.glossary dt { font-weight: 700; margin-top: var(--s3); }
 dl.glossary dd { margin: var(--s1) 0 0; color: var(--ink-soft); }
 @media (max-width: 720px) { .compare { grid-template-columns: 1fr; } }
 .nowrap { white-space: nowrap; }
+
+/* The theme switch: three plain links, the current one in bold (see shi_agent/theme.py). */
+.theme-switch { font-size: 13px; color: var(--muted); margin: var(--s3) 0; }
+.theme-switch span { margin-right: var(--s1); }
+.theme-switch a, .theme-switch strong { margin-right: var(--s2); }
+.theme-switch strong { color: var(--ink); }
