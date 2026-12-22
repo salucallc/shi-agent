@@ -21,5 +21,6 @@
 - [shi_agent/export.py](shi_agent/export.py): the content-blind audit export and the full export
 - [shi_agent/speak.py](shi_agent/speak.py): the entity's NHE identity, audit, memory, authorization and HCTP continuity
 - [shi_agent/hostwatch.py](shi_agent/hostwatch.py): the host fingerprint, the metrics the entity's model chooses to watch there, and the heartbeat
+- [shi_agent/supporter.py](shi_agent/supporter.py): the optional supporter licence, checked offline; it unlocks nothing
 - [shi_agent/nhe/](shi_agent/nhe/): one module per draft (identity, audit, memory, bootstrap, authz, mesh, hctp)
 - [docs/nhe/arch.md](docs/nhe/arch.md): how shi-agent meets each NHE invariant and component

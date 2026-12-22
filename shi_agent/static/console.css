@@ -125,6 +125,9 @@ a:hover { color: var(--accent-hover); }
    how long is left, and the link that ends it. Colour comes from tokens only, and the
    focus ring is the palette's alone, so nothing here touches outline. */
 .sidefoot .session { color: var(--muted); }
+/* The supporter licence's line of thanks. Muted ink like the rest of the footer: it is a thank-you, not a call
+   to action, and it is absent when there is no licence. */
+.sidefoot .supporter { color: var(--muted); }
 .sidefoot .signout {
   display: inline-block;
   margin-top: var(--s1);

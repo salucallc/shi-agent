@@ -26,7 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import constitution, export as export_mod, observe, soul
+from . import constitution, export as export_mod, observe, soul, supporter
 from .chain import Chain
 from .glossary import help_for
 from .home import HALT_REQUEST, PRECEDENCE, gate_report
@@ -153,6 +153,7 @@ def shell(v: View, active: str, title: str, body: str, csrf: str, app: bool = Fa
     <p>DRI <strong>{esc(v.charter.get('dri'))}</strong></p>
     {APP_FOOT.format(csrf=esc(csrf)) if app else CONSOLE_FOOT}
     {halt_line}
+    {supporter.sidebar_html(esc)}
   </div>
 </nav>
 <main class="content" id="main">
