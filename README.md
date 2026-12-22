@@ -87,8 +87,10 @@ pip install -e .[test]
 python -m pytest -q
 ```
 
-Release builds are made by `.github/workflows/release.yml` from a version tag, tested, installed in a clean
-environment and then published to PyPI.
+We distribute it ourselves, from this repository; it is not on PyPI. Each version tag is tested, built,
+installed in a clean environment and attached to a GitHub release with its SHA-256 sums
+(`.github/workflows/release.yml`). Once the repository is public, `pip install git+https://github.com/salucallc/shi-agent`
+installs the latest code.
 
 ## Quickstart: the app
 

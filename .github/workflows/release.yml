@@ -1,10 +1,10 @@
-# Publish shi-agent to PyPI when a release tag (v*) is pushed.
+# Release shi-agent from a version tag (v*): test, build, install the wheel cleanly, then attach the
+# wheel and source archive to a GitHub release in this repository.
 #
-# Trusted publishing: PyPI trusts this workflow in this repository, under the `pypi` environment,
-# and mints a short-lived token for the one upload. No PyPI token is stored anywhere. The trusted
-# publisher is registered on PyPI by the project's owner; until it is, the publish step fails closed.
+# We distribute it ourselves. Nothing is uploaded to PyPI or any other third-party index
+# (Cristian, 2026-12-22: "pypi is not ours"). Install from GitHub; see README "Install".
 #
-# GitHub-hosted runners only, never self-hosted: this repository is public.
+# GitHub-hosted runners only, never self-hosted.
 name: release
 
 on:
@@ -43,16 +43,20 @@ jobs:
           name: dist
           path: dist/
 
-  publish:
+  github-release:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    environment: pypi
     permissions:
-      id-token: write
+      contents: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           name: dist
           path: dist/
-      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
+      - name: Attach the package to the GitHub release for this tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum * > SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "shi-agent $GITHUB_REF_NAME" --notes "Install: pip install https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/shi_agent-${GITHUB_REF_NAME#v}-py3-none-any.whl (SHA256SUMS attached)."
