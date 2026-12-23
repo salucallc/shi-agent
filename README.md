@@ -84,6 +84,12 @@ not been run yet.
 
 Python 3.11 or newer, on Windows, macOS or Linux.
 
+**Or ask your AI assistant to do it.** Tell Claude Code, Codex, Cursor or any other assistant that can run
+commands: *"Set up shi-agent for me. Follow https://github.com/salucallc/shi-agent/blob/main/SETUP.md"*.
+[SETUP.md](SETUP.md) walks it through installing, finding your models, writing the charter and connecting the
+entity to your tool. You type the passphrase yourself: the guide tells the assistant never to touch it, or
+your keys.
+
 From a clone:
 
 ```
@@ -595,6 +601,7 @@ product or service. Each version becomes Apache-2.0 two years after it is made a
 
 ## Links
 
+- [SETUP.md](SETUP.md): for an AI assistant asked to install and set up shi-agent
 - [AGENTS.md](AGENTS.md): for AI coding agents working in this repository
 - [CLAIMS.md](CLAIMS.md): every capability this README states, mapped to code and test
 - Design notes: written 2026-12-21 alongside this repo (not in the repo)
