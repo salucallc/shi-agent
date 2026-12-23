@@ -84,6 +84,12 @@ not been run yet.
 
 Python 3.11 or newer, on Windows, macOS or Linux.
 
+**Or ask your AI assistant to do it.** Tell Claude Code, Codex, Cursor or any other assistant that can run
+commands: *"Set up shi-agent for me. Follow https://github.com/salucallc/shi-agent/blob/main/SETUP.md"*.
+[SETUP.md](SETUP.md) walks it through installing, finding your models, writing the charter and connecting the
+entity to your tool. You type the passphrase yourself: the guide tells the assistant never to touch it, or
+your keys.
+
 From a clone:
 
 ```
@@ -136,6 +142,51 @@ OpenRouter, a cloud provider). Keys are named by environment variable (`api_key_
 the charter; the charter refuses an inline key. Give it two models of different families if you can: one
 writes, the other reviews.
 
+## Choosing models
+
+The setup page and Settings have one row per model. You need at least one.
+
+| Field | What to put |
+|---|---|
+| Name | A label you choose, so you can tell rows apart (`local-writer`, `cloud-reviewer`). Not sent anywhere. |
+| Address | The service's OpenAI-compatible base address, usually ending in `/v1`. |
+| Model | The model id exactly as that service spells it. |
+| Key variable | Blank for a model on this computer. For a cloud service, the NAME of an environment variable holding the key. |
+| Role | `writes and reviews` with one model. With two, one `writes only` and one `reviews only`, from different families. |
+| Answer token limit | Blank, unless a check or review says the answer was cut off (`finish_reason length`). |
+
+Common addresses:
+
+| Service | Address | Key variable |
+|---|---|---|
+| Ollama on this computer | `http://localhost:11434/v1` | none |
+| LM Studio on this computer | `http://localhost:1234/v1` | none |
+| OpenRouter | `https://openrouter.ai/api/v1` | e.g. `OPENROUTER_API_KEY` |
+| OpenAI | `https://api.openai.com/v1` | e.g. `OPENAI_API_KEY` |
+
+For any other provider, use the base address its documentation gives for OpenAI-compatible chat.
+
+**Simplest start, everything on your computer.** Install [Ollama](https://ollama.com), run
+`ollama pull <model>` for one model, then start shi-agent: its models are offered in the Model field. Fill row 1
+with that model at `http://localhost:11434/v1`, no key, role `writes and reviews`. A second model from another
+family as `reviews only` makes the review stronger, because a model reviewing its own reply is grading itself.
+
+**A cloud service.** Put the key in an environment variable before you start shi-agent, then type only the
+variable's name in the form. The key is never typed into the page, never saved in the charter, and only sent to
+an https address or to this computer.
+
+```
+# Windows PowerShell (this window only)
+$env:OPENROUTER_API_KEY = "<your key>"
+shi-agent
+
+# macOS / Linux
+export OPENROUTER_API_KEY="<your key>"
+shi-agent
+```
+
+Press **Check the models** before you continue: each row has to answer, and a row that does not says why.
+
 ## Usage
 
 | Command | Who | What |
@@ -183,9 +234,19 @@ shi-agent --entity elysium mcp --check      # runs the boot gate and reports; ch
 claude mcp add shi-agent-elysium -- shi-agent --entity elysium mcp
 ```
 
+**In PowerShell, quote the `--`:**
+
+```
+claude mcp add shi-agent-elysium '--' shi-agent --entity elysium mcp
+```
+
+When Claude Code is installed through npm, PowerShell runs it through a `claude.ps1` script and silently drops a
+bare `--`, so `claude` reads `--entity` as its own option and stops with `error: unknown option '--entity'`.
+A quoted `'--'` gets through. Calling `claude.cmd` instead of `claude` also works.
+
 `shi-agent --entity elysium mcp --config` prints the client config and edits no settings file, for any client
 that takes an `mcpServers` block (Claude Desktop, Cursor, VS Code, a project's `.mcp.json`). In Claude
-Code the tools then appear as `mcp__shi-agent-ava__recall` and so on. Ask it, for example, "check what
+Code the tools then appear as `mcp__shi-agent-elysium__recall` and so on. Ask it, for example, "check what
 elysium remembers about the backup plan before you change it".
 
 | Tool | What it does | Writes to the chain |
@@ -540,6 +601,7 @@ product or service. Each version becomes Apache-2.0 two years after it is made a
 
 ## Links
 
+- [SETUP.md](SETUP.md): for an AI assistant asked to install and set up shi-agent
 - [AGENTS.md](AGENTS.md): for AI coding agents working in this repository
 - [CLAIMS.md](CLAIMS.md): every capability this README states, mapped to code and test
 - Design notes: written 2026-12-21 alongside this repo (not in the repo)

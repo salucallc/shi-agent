@@ -6,8 +6,9 @@
 
 - [README](README.md): what it is, commands, what happens in a turn, limits
 - [CLAIMS](CLAIMS.md): each capability mapped to code and test
+- [SETUP](SETUP.md): for an AI assistant asked to install and set up shi-agent for someone
 - [AGENTS](AGENTS.md): instructions for AI coding agents
-- [llms-full.txt](llms-full.txt): README, AGENTS, CLAIMS and every module docstring in one file
+- [llms-full.txt](llms-full.txt): README, SETUP, AGENTS, CLAIMS and every module docstring in one file
 - [Example charter](charter.example.yaml): name, DRI, principles, models
 
 ## Code
