@@ -273,9 +273,13 @@ def page_entities(srv, msg="", err="") -> str:
     found = entities(srv.root)
     body = '<header><h2>Your entities</h2></header>' + message(msg, err)
     if found:
-        items = "".join(
-            f'<li>{form("/entities", f'<input type="hidden" name="home" value="{esc(p.name)}">' + submit(p.name, primary=False), srv.csrf, "inline")}'
-            f'<span class="note">{esc(p)}</span></li>' for p in found)
+        def item(p) -> str:
+            # No same-quote nesting inside an f-string: that needs Python 3.12 (PEP 701), and the
+            # package supports 3.11 (an external tester's install failed on exactly this line).
+            hidden = f'<input type="hidden" name="home" value="{esc(p.name)}">'
+            button = form("/entities", hidden + submit(p.name, primary=False), srv.csrf, "inline")
+            return f'<li>{button}<span class="note">{esc(p)}</span></li>'
+        items = "".join(item(p) for p in found)
         body += f'<ul class="entity-list">{items}</ul>'
     else:
         body += '<p class="lede">None yet.</p>'
