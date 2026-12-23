@@ -130,6 +130,30 @@ def message(msg: str, err: str) -> str:
     return out
 
 
+MODEL_HELP = (
+    '<details class="model-help" open><summary>What goes in each field</summary><dl class="glossary">'
+    '<dt>Name</dt><dd>A label you choose, so you can tell the rows apart, for example local-writer or '
+    'cloud-reviewer. It is not sent anywhere.</dd>'
+    '<dt>Address</dt><dd>The service\'s OpenAI-compatible address, usually ending in /v1. '
+    'Ollama on this computer: <code>http://localhost:11434/v1</code>. LM Studio: '
+    '<code>http://localhost:1234/v1</code>. OpenRouter: <code>https://openrouter.ai/api/v1</code>. '
+    'OpenAI: <code>https://api.openai.com/v1</code>. For another provider, use the base address its '
+    'documentation gives for OpenAI-compatible chat.</dd>'
+    '<dt>Model</dt><dd>The model\'s id exactly as that service spells it: for Ollama, a name from '
+    '<code>ollama list</code>; for a cloud service, the id on its model page.</dd>'
+    '<dt>Key variable</dt><dd>Leave it blank for a model on this computer. For a cloud service, set its key '
+    'in an environment variable before you start shi-agent, then type only the variable\'s name here, '
+    'for example OPENROUTER_API_KEY. Keys go only to https addresses or to this computer.</dd>'
+    '<dt>Role</dt><dd>With one model, keep "writes and reviews". With two, it is best to make one '
+    '"writes only" and the other, from a different model family, "reviews only". With several, rows are '
+    'tried in order, so put the one you prefer first.</dd>'
+    '<dt>Answer token limit</dt><dd>Leave it blank unless a check or a review says the answer was cut off.</dd>'
+    '</dl><p class="hint">Simplest start: install Ollama, run <code>ollama pull</code> for one model, and '
+    'fill row 1 with that model at <code>http://localhost:11434/v1</code>, no key. Press '
+    '<strong>Check the models</strong> to test a row before you go on. More in the README, section '
+    '"Choosing models".</p></details>')
+
+
 def charter_fields(c: dict, local: list[str], results: dict | None = None) -> str:
     """Mode, principles, persona and the model rows; shared by setup and settings."""
     mode = c.get("mode", "observe")
@@ -153,7 +177,7 @@ def charter_fields(c: dict, local: list[str], results: dict | None = None) -> st
             'different families is best. Keys are never typed here: name the environment variable that holds '
             'one. Leave a row empty to skip it.'
             + (f' Ollama is running here with {len(local)} model(s); start typing in "Model" to pick one.'
-               if local else " Ollama was not found on this computer.") + "</p>" + dl)
+               if local else " Ollama was not found on this computer.") + "</p>" + MODEL_HELP + dl)
     for i, m in enumerate(rows):
         role = m.get("role", "both")
         opts = "".join(f'<option value="{r}"{" selected" if r == role else ""}>{lbl}</option>'
@@ -165,11 +189,12 @@ def charter_fields(c: dict, local: list[str], results: dict | None = None) -> st
             res_html = (f'<p class="check {"ok" if res[0] else "bad"}" role="status">'
                         f'{"Answered" if res[0] else "Did not answer"}: {esc(res[1])}</p>')
         out += (f'<div class="model-row"><p class="row-n">{i + 1}</p>'
-                + field("Name", f"m{i}_name", m.get("name", ""), hint="", attrs='autocomplete="off"')
+                + field("Name", f"m{i}_name", m.get("name", ""), hint="",
+                        attrs='autocomplete="off" placeholder="e.g. local-writer"')
                 + field("Address", f"m{i}_base_url", m.get("base_url", "") or (OLLAMA + "/v1" if i == 0 and local and not rows[0] else ""),
-                        attrs='autocomplete="off" inputmode="url"')
+                        attrs='autocomplete="off" inputmode="url" placeholder="e.g. http://localhost:11434/v1"')
                 + field("Model", f"m{i}_model", m.get("model", ""),
-                        attrs=f'autocomplete="off"{" list=ollama-models" if local else ""}')
+                        attrs=f'autocomplete="off" placeholder="the id the service uses"{" list=ollama-models" if local else ""}')
                 + field("Key variable (if needed)", f"m{i}_api_key_env", m.get("api_key_env", ""),
                         attrs='autocomplete="off" placeholder="e.g. OPENROUTER_API_KEY"')
                 + f'<div class="field"><label for="f-m{i}_role">Role</label><select id="f-m{i}_role" '
