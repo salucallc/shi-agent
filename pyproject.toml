@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "shi-agent"
-version = "0.1.1"
+version = "0.1.2"
 description = "An AI you can hold to account: one self-aligning SHI entity on your own machine, with a sealed constitution, a review of every reply and a signed record."
 readme = "README.md"
 requires-python = ">=3.11"

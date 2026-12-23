@@ -58,7 +58,7 @@ can see what it did, when, and what the review said, long after the conversation
 
 ## Status
 
-0.1.1, a security release after a top-down review of the public repo on 2026-12-22: who may sign what is
+0.1.2 (2026-12-22) runs on Python 3.11 again: 0.1.1 used an f-string form only 3.12 parses, and CI now tests 3.11 and 3.12. 0.1.1, a security release after a top-down review of the public repo on 2026-12-22: who may sign what is
 now enforced per block kind, truncation of the record is detected, the audit export binds each block's
 kind and time, harness text is never recalled as yours, the DRI key wrapping is stronger, and a model key
 can only go to a model address over https (or to this computer). Each fix has a regression test in
