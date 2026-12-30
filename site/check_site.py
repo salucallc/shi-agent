@@ -8,6 +8,7 @@
   repository's own, the IndexNow key file holds its own name, and the JSON-LD parses, is free, and names the
   version in pyproject.toml (so a release that forgets the page fails here);
 - no file in public/ that nothing accounts for;
+- every "Saluca Prints" link goes to the press itself, https://prints.saluca.com;
 - no em or en dashes in any served text.
 
 Usage: python site/check_site.py   (from anywhere)
@@ -106,6 +107,13 @@ def problems():
                    '<link rel="canonical" href="https://shi.saluca.com/">']:
         if needle not in page:
             out.append(f"page lacks {needle}")
+
+    prints = re.findall(r'<a [^>]*href="([^"]+)"[^>]*>\s*Saluca Prints\s*</a>', page)
+    if not prints:
+        out.append("the page has no Saluca Prints link")
+    for href in prints:
+        if href != "https://prints.saluca.com":
+            out.append(f"a Saluca Prints link goes to {href}, not https://prints.saluca.com")
 
     out += crawl_problems(page)
 
