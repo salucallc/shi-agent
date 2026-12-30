@@ -9,6 +9,8 @@
   version in pyproject.toml (so a release that forgets the page fails here);
 - no file in public/ that nothing accounts for;
 - every "Saluca Prints" link goes to the press itself, https://prints.saluca.com;
+- self-hosted fonts: every font the page names is in public/fonts/, every font there is named, each
+  family carries its SIL OFL licence in public/fonts/licenses/, and the CSP lets the page load them;
 - no em or en dashes in any served text.
 
 Usage: python site/check_site.py   (from anywhere)
@@ -68,10 +70,32 @@ def crawl_problems(page: str) -> list:
         if not version or ld.get("softwareVersion") != version.group(1):
             out.append(f"JSON-LD softwareVersion {ld.get('softwareVersion')!r} is not pyproject's "
                        f"{version.group(1) if version else None!r}")
-    known = ROOT_FILES | {k.name for k in keys} | {"img"}
+    known = ROOT_FILES | {k.name for k in keys} | {"img", "fonts"}
     for f in PUBLIC.iterdir():
         if f.name not in known:
             out.append(f"unaccounted file public/{f.name}")
+    return out
+
+
+def font_problems(page: str, csp: str) -> list:
+    out = []
+    fonts = PUBLIC / "fonts"
+    named = set(re.findall(r"""url\(["']?(?:/)?(fonts/[^"')]+\.woff2)["']?\)""", page))
+    have = {f"fonts/{f.name}" for f in fonts.glob("*.woff2")} if fonts.is_dir() else set()
+    for rel in sorted(named - have):
+        out.append(f"missing {rel}")
+    for rel in sorted(have - named):
+        out.append(f"unused file public/{rel}")
+    if have:
+        if "font-src 'self'" not in csp:
+            out.append("the CSP has no font-src 'self', so the self-hosted fonts would be blocked")
+        lic = fonts / "licenses"
+        for fam in sorted({re.sub(r"-latin-.*$", "", Path(r).name) for r in have}):
+            f = lic / f"{fam}-OFL.txt"
+            if not f.is_file() or "SIL Open Font License" not in f.read_text(encoding="utf-8"):
+                out.append(f"font family {fam} lacks its OFL licence at public/fonts/licenses/{fam}-OFL.txt")
+        extra = [x for x in fonts.iterdir() if x.name != "licenses" and x.suffix != ".woff2"]
+        out += [f"unaccounted file public/fonts/{x.name}" for x in extra]
     return out
 
 
@@ -115,6 +139,7 @@ def problems():
         if href != "https://prints.saluca.com":
             out.append(f"a Saluca Prints link goes to {href}, not https://prints.saluca.com")
 
+    out += font_problems(page, csp.group(1))
     out += crawl_problems(page)
 
     texts = [f for f in PUBLIC.iterdir() if f.suffix in (".html", ".txt", ".xml")]
