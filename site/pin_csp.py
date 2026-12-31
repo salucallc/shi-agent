@@ -11,7 +11,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 page = (HERE / "public" / "index.html").read_text(encoding="utf-8")
 hashes = ["'sha256-" + base64.b64encode(hashlib.sha256(s.encode()).digest()).decode() + "'"
-          for s in re.findall(r"<script>(.*?)</script>", page, re.S)]
+          for s in re.findall(r"<script>(.*?)</script>", page, re.S | re.I)]
 js_path = HERE / "src" / "index.js"
 js = js_path.read_text(encoding="utf-8")
 new, n = re.subn(r"script-src (?:'sha256-[^']+' )*", "script-src " + "".join(h + " " for h in hashes), js, count=1)

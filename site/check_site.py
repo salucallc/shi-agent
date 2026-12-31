@@ -84,7 +84,7 @@ def theme_problems(page: str) -> list:
     out = []
     if not re.search(r'<html[^>]*\sdata-theme="dark"', page):
         out.append('<html> lacks data-theme="dark", so the page can paint light before the boot script runs')
-    boot = next((s for s in re.findall(r"<script>(.*?)</script>", page, re.S) if "shi-theme" in s and "getItem" in s), "")
+    boot = next((s for s in re.findall(r"<script>(.*?)</script>", page, re.S | re.I) if "shi-theme" in s and "getItem" in s), "")
     if not boot:
         out.append("no boot script reads the saved shi-theme")
     elif "prefers-color-scheme" in boot or '"light"' not in boot:
@@ -119,7 +119,7 @@ def problems():
     page = (PUBLIC / "index.html").read_text(encoding="utf-8")
     worker = (HERE / "src" / "index.js").read_text(encoding="utf-8")
 
-    scripts = re.findall(r"<script>(.*?)</script>", page, re.S)
+    scripts = re.findall(r"<script>(.*?)</script>", page, re.S | re.I)
     want = {"sha256-" + base64.b64encode(hashlib.sha256(s.encode()).digest()).decode() for s in scripts}
     csp = re.search(r'const CSP = "([^"]+)"', worker)
     if not csp:
