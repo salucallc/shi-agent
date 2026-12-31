@@ -9,6 +9,7 @@
   version in pyproject.toml (so a release that forgets the page fails here);
 - no file in public/ that nothing accounts for;
 - every "Saluca Prints" link goes to the press itself, https://prints.saluca.com;
+- dark by default: <html data-theme="dark"> and a boot script that only honours a saved choice;
 - self-hosted fonts: every font the page names is in public/fonts/, every font there is named, each
   family carries its SIL OFL licence in public/fonts/licenses/, and the CSP lets the page load them;
 - no em or en dashes in any served text.
@@ -77,6 +78,20 @@ def crawl_problems(page: str) -> list:
     return out
 
 
+def theme_problems(page: str) -> list:
+    """Dark is the default (Cristian, 2026-12-31: "default to dark mode"): a visitor with no saved
+    choice gets dark whatever the OS prefers, and the markup is dark before any script runs."""
+    out = []
+    if not re.search(r'<html[^>]*\sdata-theme="dark"', page):
+        out.append('<html> lacks data-theme="dark", so the page can paint light before the boot script runs')
+    boot = next((s for s in re.findall(r"<script>(.*?)</script>", page, re.S | re.I) if "shi-theme" in s and "getItem" in s), "")
+    if not boot:
+        out.append("no boot script reads the saved shi-theme")
+    elif "prefers-color-scheme" in boot or '"light"' not in boot:
+        out.append("the boot script follows the OS setting or cannot honour a saved light choice; dark must be the default")
+    return out
+
+
 def font_problems(page: str, csp: str) -> list:
     out = []
     fonts = PUBLIC / "fonts"
@@ -104,7 +119,7 @@ def problems():
     page = (PUBLIC / "index.html").read_text(encoding="utf-8")
     worker = (HERE / "src" / "index.js").read_text(encoding="utf-8")
 
-    scripts = re.findall(r"<script>(.*?)</script>", page, re.S)
+    scripts = re.findall(r"<script>(.*?)</script>", page, re.S | re.I)
     want = {"sha256-" + base64.b64encode(hashlib.sha256(s.encode()).digest()).decode() for s in scripts}
     csp = re.search(r'const CSP = "([^"]+)"', worker)
     if not csp:
@@ -139,6 +154,7 @@ def problems():
         if href != "https://prints.saluca.com":
             out.append(f"a Saluca Prints link goes to {href}, not https://prints.saluca.com")
 
+    out += theme_problems(page)
     out += font_problems(page, csp.group(1))
     out += crawl_problems(page)
 

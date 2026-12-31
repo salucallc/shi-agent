@@ -62,12 +62,34 @@ def main() -> int:
     ap.add_argument("--known-error", action="append", default=[],
                     help="substring of a page error that is expected and named in the report (e.g. a widget bound to another host)")
     ap.add_argument("--theme", choices=("light", "dark"), help="force the page theme (shi-theme in localStorage and prefers-color-scheme)")
+    ap.add_argument("--expect-default-theme", choices=("light", "dark"),
+                    help="in a fresh context whose OS prefers the OTHER scheme, the page must paint this theme with no saved "
+                         "choice; then the toggle must switch it and the choice must survive a reload")
     a = ap.parse_args()
     axe = Path(a.axe).read_text(encoding="utf-8")
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     report = {"url": a.url, "viewports": {}}
     with sync_playwright() as p:
         b = p.chromium.launch()
+        if a.expect_default_theme:
+            want = a.expect_default_theme; other = "light" if want == "dark" else "dark"
+            ctx = b.new_context(viewport={"width": 1280, "height": 900}, color_scheme=other)
+            pg = ctx.new_page()
+            r = pg.goto(a.url, wait_until="commit")
+            pg.wait_for_selector("html")
+            first = pg.evaluate("document.documentElement.dataset.theme || null")  # before load, as close to first paint as we can read
+            pg.wait_for_load_state("load")
+            loaded = pg.evaluate("[document.documentElement.dataset.theme, getComputedStyle(document.documentElement).backgroundColor]")
+            pg.screenshot(path=str(out / f"{a.prefix}-default-{want}-os-{other}-1280x900.png"))
+            pg.click("#theme"); pg.wait_for_timeout(300)
+            toggled = pg.evaluate("document.documentElement.dataset.theme")
+            pg.reload(wait_until="load")
+            persisted = pg.evaluate("document.documentElement.dataset.theme")
+            pg.screenshot(path=str(out / f"{a.prefix}-after-toggle-reload-1280x900.png"))
+            ctx.close()
+            report["default_theme"] = {"os_prefers": other, "want": want, "at_commit": first, "after_load": loaded[0],
+                                       "html_background": loaded[1], "after_toggle": toggled, "after_reload": persisted,
+                                       "pass": first == want and loaded[0] == want and toggled == other and persisted == other}
         # First, the page under its own CSP, as served: a blocked script, font or image is an error here.
         # axe is injected as an inline script, which that CSP rightly refuses, so the measured passes
         # below run with bypass_csp; this pass is what keeps them honest.
@@ -126,6 +148,9 @@ def main() -> int:
     bad = {k: (v["overflow_px"] != 0) + len(v["axe_violations"]) + len(v["small_targets"]) + len(v["page_errors"]) + len(v["rail_clipped"]) for k, v in report["viewports"].items()}
     cp = report["csp_pass"]
     bad["csp_pass"] = len(cp["errors"]) + (not cp["csp_header"])
+    if "default_theme" in report:
+        bad["default_theme"] = not report["default_theme"]["pass"]
+        print("default theme", report["default_theme"])
     report["pass"] = not any(bad.values())
     (out / "check-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     for k, v in report["viewports"].items():
